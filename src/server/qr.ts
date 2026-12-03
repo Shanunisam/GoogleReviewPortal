@@ -1,6 +1,6 @@
-import { count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
-import { locations, qrBatches, qrCodes, qrScans, user, type QrCode, type QrStatus } from "@/db/schema";
+import { businesses, locations, qrBatches, qrCodes, qrScans, user, type QrCode, type QrStatus } from "@/db/schema";
 import { generateQrCode, normalizeQrCode } from "@/lib/qr-code";
 import { requireMembership, getLocationForUser } from "./businesses";
 import { AppError, forbidden, invalid, notFound } from "./errors";
@@ -45,6 +45,23 @@ export async function createQrBatch(
   });
 }
 
+/**
+ * Admin hands a printed batch to a business (when the stand is sold or shipped).
+ * Only codes still unassigned move; codes another business already claimed stay put.
+ * Returns how many codes were allocated.
+ */
+export async function allocateQrBatch(adminUserId: string, batchId: string, businessId: string): Promise<number> {
+  await requirePlatformAdmin(adminUserId);
+  const [b] = await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
+  if (!b) throw notFound("Business not found");
+  const moved = await db
+    .update(qrCodes)
+    .set({ businessId })
+    .where(and(eq(qrCodes.batchId, batchId), eq(qrCodes.status, "unassigned")))
+    .returning({ id: qrCodes.id });
+  return moved.length;
+}
+
 type AssignTarget = { locationId: string } | { businessId: string; targetUrl: string };
 
 function checkExternalUrl(raw: string): string {
@@ -78,7 +95,13 @@ export async function assignQr(userId: string, rawCode: string, target: AssignTa
     const [q] = await tx.select().from(qrCodes).where(eq(qrCodes.code, code)).for("update").limit(1);
     if (!q) throw notFound("QR code not found");
     if (q.status === "retired") throw new AppError("QR_NOT_ASSIGNABLE", "This QR code has been retired.");
-    if (q.businessId && q.businessId !== businessId) {
+    if (!q.businessId) {
+      throw new AppError(
+        "QR_NOT_ASSIGNABLE",
+        "This QR code hasn't been allocated to your business yet. Please contact BrokenLogix support.",
+      );
+    }
+    if (q.businessId !== businessId) {
       throw new AppError("QR_ALREADY_ASSIGNED", "This QR code is already in use by another business.");
     }
     const [updated] = await tx
@@ -159,11 +182,16 @@ export async function resolveQr(rawCode: string, userAgent?: string | null): Pro
     .limit(1);
   if (!row) return { kind: "inactive", reason: "unknown" };
 
-  await db.insert(qrScans).values({
-    qrCodeId: row.qr.id,
-    businessId: row.qr.businessId,
-    userAgent: userAgent ? userAgent.slice(0, 300) : null,
-  });
+  // Analytics must never block the customer's redirect.
+  try {
+    await db.insert(qrScans).values({
+      qrCodeId: row.qr.id,
+      businessId: row.qr.businessId,
+      userAgent: userAgent ? userAgent.slice(0, 300) : null,
+    });
+  } catch (e) {
+    console.error("qr scan log failed", e);
+  }
 
   const { qr } = row;
   if (qr.status === "unassigned" || !qr.businessId) return { kind: "inactive", reason: "unassigned" };

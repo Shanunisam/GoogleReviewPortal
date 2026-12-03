@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { randomInt } from "node:crypto";
 
 /** No 0/O, 1/I/L, so codes can be read aloud or typed from a sticker. */
@@ -17,6 +18,5 @@ export function normalizeQrCode(input: string): string | null {
 }
 
 export function qrUrl(code: string): string {
-  const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
-  return `${base}/q/${code}`;
+  return `${env().APP_URL}/q/${code}`;
 }

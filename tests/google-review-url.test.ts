@@ -50,3 +50,26 @@ describe("validateGoogleReviewUrl", () => {
     expect(validateGoogleReviewUrl("my cafe review page").ok).toBe(false);
   });
 });
+
+describe("validateGoogleReviewUrl hardening", () => {
+  it.each([
+    "https://maps.google.com/url?q=https://evil.com",
+    "https://www.google.com/mapsevil",
+    "https://evil.com@g.page/r/a/review",
+    "https://g.page:8443/r/a/review",
+  ])("rejects %s", (url) => {
+    expect(validateGoogleReviewUrl(url).ok).toBe(false);
+  });
+
+  it("stores the normalised URL", () => {
+    expect(validateGoogleReviewUrl("https://G.PAGE/r/abc/review")).toEqual({
+      ok: true,
+      url: "https://g.page/r/abc/review",
+    });
+  });
+
+  it("encodes stray spaces in the query", () => {
+    const r = validateGoogleReviewUrl("https://search.google.com/local/writereview?placeid=ChIJ x");
+    expect(r.ok && !r.url.includes(" ")).toBe(true);
+  });
+});

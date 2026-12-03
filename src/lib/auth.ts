@@ -6,7 +6,11 @@ import * as schema from "@/db/schema";
 
 export const auth = betterAuth({
   appName: "BrokenLogix Review Assistant",
-  baseURL: process.env.APP_URL ?? "http://localhost:3000",
+  // Read at module load but never throws; env() validation runs at request time via qrUrl etc.
+  baseURL: process.env.APP_URL,
+  trustedOrigins: [process.env.APP_URL, process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`].filter(
+    (o): o is string => !!o,
+  ),
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",

@@ -2,13 +2,15 @@ export type ReviewUrlResult = { ok: true; url: string } | { ok: false; error: st
 
 const PLACE_ID = /^ChIJ[\w-]{10,}$/;
 
+const isMapsPath = (p: string) => p === "/maps" || p.startsWith("/maps/");
+
 /** host -> predicate on the parsed URL. Hosts are matched exactly. */
 const ALLOWED: Record<string, (u: URL) => boolean> = {
   "search.google.com": (u) => u.pathname.startsWith("/local/writereview") && u.searchParams.has("placeid"),
   "g.page": (u) => /^\/r\/[^/]+\/review\/?$/.test(u.pathname),
-  "www.google.com": (u) => u.pathname.startsWith("/maps"),
-  "google.com": (u) => u.pathname.startsWith("/maps"),
-  "maps.google.com": () => true,
+  "www.google.com": (u) => isMapsPath(u.pathname),
+  "google.com": (u) => isMapsPath(u.pathname),
+  "maps.google.com": (u) => !u.pathname.startsWith("/url"),
   "maps.app.goo.gl": (u) => u.pathname.length > 1,
   "g.co": (u) => u.pathname.startsWith("/kgs/"),
 };
@@ -31,9 +33,10 @@ export function validateGoogleReviewUrl(input: string): ReviewUrlResult {
     return { ok: false, error: INVALID };
   }
   if (url.protocol !== "https:") return { ok: false, error: "The link must start with https://" };
+  if (url.username || url.password || url.port) return { ok: false, error: INVALID };
 
   const check = ALLOWED[url.hostname.toLowerCase()];
   if (!check || !check(url)) return { ok: false, error: INVALID };
 
-  return { ok: true, url: value };
+  return { ok: true, url: url.toString() };
 }

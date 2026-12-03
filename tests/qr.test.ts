@@ -5,7 +5,7 @@ import { qrScans } from "@/db/schema";
 import { generateQrCode, normalizeQrCode, qrUrl, QR_ALPHABET } from "@/lib/qr-code";
 import { createBusinessWithOwner, createLocation } from "@/server/businesses";
 import { AppError } from "@/server/errors";
-import { assignQr, createQrBatch, listQrCodes, resolveQr, setQrStatus } from "@/server/qr";
+import { allocateQrBatch, assignQr, createQrBatch, listQrCodes, resolveQr, setQrStatus } from "@/server/qr";
 import { makeUser } from "./helpers";
 import { resetDb } from "./setup/db";
 
@@ -20,8 +20,9 @@ async function setup() {
   const owner = await makeUser();
   const b = await createBusinessWithOwner(owner, { name: "Cafe", category: "restaurant" });
   const loc = await createLocation(owner, b.id, { name: "Main", googleReviewUrl: "https://g.page/r/a/review" });
-  const { codes } = await createQrBatch(admin, { name: "Batch 1", quantity: 3 });
-  return { admin, owner, b, loc, codes };
+  const { batchId, codes } = await createQrBatch(admin, { name: "Batch 1", quantity: 3 });
+  await allocateQrBatch(admin, batchId, b.id);
+  return { admin, owner, b, loc, codes, batchId };
 }
 
 describe("qr code helpers", () => {
@@ -171,7 +172,62 @@ describe("qr services", () => {
     await assignQr(owner, codes[0], { locationId: loc.id });
     await resolveQr(codes[0]);
     const list = await listQrCodes(owner, b.id);
-    expect(list).toHaveLength(1);
-    expect(list[0].scanCount).toBe(1);
+    expect(list.find((q) => q.code === codes[0])?.scanCount).toBe(1);
+  });
+});
+
+describe("resolveQr resilience", () => {
+  it("still redirects when the scan log write fails", async () => {
+    const { owner, loc, codes } = await setup();
+    await assignQr(owner, codes[0], { locationId: loc.id });
+    const { vi } = await import("vitest");
+    const spy = vi.spyOn(db, "insert").mockImplementationOnce(() => {
+      throw new Error("db hiccup");
+    });
+    const silence = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await resolveQr(codes[0])).kind).toBe("redirect");
+    spy.mockRestore();
+    silence.mockRestore();
+  });
+});
+
+describe("batch allocation", () => {
+  it("refuses to claim a code from a batch that was never allocated", async () => {
+    const admin = await makeUser({ admin: true });
+    const owner = await makeUser();
+    const b = await createBusinessWithOwner(owner, { name: "Cafe", category: "restaurant" });
+    const loc = await createLocation(owner, b.id, { name: "Main", googleReviewUrl: "https://g.page/r/a/review" });
+    const { codes } = await createQrBatch(admin, { name: "Loose", quantity: 1 });
+    await expectCode(assignQr(owner, codes[0], { locationId: loc.id }), "QR_NOT_ASSIGNABLE");
+  });
+
+  it("refuses to claim a code allocated to another business", async () => {
+    const { codes } = await setup();
+    const other = await makeUser();
+    const b2 = await createBusinessWithOwner(other, { name: "Other", category: "salon" });
+    const l2 = await createLocation(other, b2.id, { name: "X", googleReviewUrl: "https://g.page/r/c/review" });
+    await expectCode(assignQr(other, codes[1], { locationId: l2.id }), "QR_ALREADY_ASSIGNED");
+  });
+
+  it("only platform admins can allocate", async () => {
+    const { owner, b, batchId } = await setup();
+    await expectCode(allocateQrBatch(owner, batchId, b.id), "FORBIDDEN");
+  });
+
+  it("does not move codes already claimed by another business", async () => {
+    const { admin, owner, loc, codes, batchId } = await setup();
+    await assignQr(owner, codes[0], { locationId: loc.id });
+    const other = await makeUser();
+    const b2 = await createBusinessWithOwner(other, { name: "Other", category: "salon" });
+    const moved = await allocateQrBatch(admin, batchId, b2.id);
+    expect(moved).toBe(2);
+    expect((await resolveQr(codes[0])).kind).toBe("redirect");
+  });
+
+  it("lists allocated but unclaimed codes for the business", async () => {
+    const { owner, b } = await setup();
+    const list = await listQrCodes(owner, b.id);
+    expect(list).toHaveLength(3);
+    expect(list.every((q) => q.status === "unassigned")).toBe(true);
   });
 });

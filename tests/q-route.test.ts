@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET } from "@/app/q/[code]/route";
 import { createBusinessWithOwner, createLocation } from "@/server/businesses";
-import { assignQr, createQrBatch } from "@/server/qr";
+import { allocateQrBatch, assignQr, createQrBatch } from "@/server/qr";
 import { makeUser } from "./helpers";
 import { resetDb } from "./setup/db";
 
@@ -18,7 +18,8 @@ describe("GET /q/[code]", () => {
     const owner = await makeUser();
     const b = await createBusinessWithOwner(owner, { name: "Cafe", category: "restaurant" });
     const loc = await createLocation(owner, b.id, { name: "Main", googleReviewUrl: "https://g.page/r/a/review" });
-    const { codes } = await createQrBatch(admin, { name: "B", quantity: 1 });
+    const { batchId, codes } = await createQrBatch(admin, { name: "B", quantity: 1 });
+    await allocateQrBatch(admin, batchId, b.id);
     await assignQr(owner, codes[0], { locationId: loc.id });
 
     const res = await call(codes[0]);
