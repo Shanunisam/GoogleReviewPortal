@@ -62,7 +62,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             {error}
           </p>
         )}
-        <button disabled={pending} className="btn-primary">
+        <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
         </button>
       </form>

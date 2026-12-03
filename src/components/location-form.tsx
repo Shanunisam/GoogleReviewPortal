@@ -12,13 +12,14 @@ type Props = {
 
 export function LocationForm({ action, initial, submitLabel }: Props) {
   const [state, formAction] = useActionState<FormState, FormData>(action, {});
+  const v = state.values;
   return (
-    <form action={formAction} className="card flex flex-col gap-4">
+    <form key={JSON.stringify(v ?? {})} action={formAction} className="card flex flex-col gap-4">
       <Field label="Location name" hint="For example: MG Road branch">
-        <input name="name" required maxLength={120} defaultValue={initial?.name} className="input" />
+        <input name="name" required maxLength={120} defaultValue={v?.name ?? initial?.name} className="input" />
       </Field>
       <Field label="Address (optional)">
-        <input name="address" maxLength={500} defaultValue={initial?.address ?? ""} className="input" />
+        <input name="address" maxLength={500} defaultValue={v?.address ?? initial?.address ?? ""} className="input" />
       </Field>
       <Field
         label="Google review link"
@@ -33,14 +34,14 @@ export function LocationForm({ action, initial, submitLabel }: Props) {
           name="googleReviewUrl"
           required
           inputMode="url"
-          defaultValue={initial?.googleReviewUrl}
+          defaultValue={v?.googleReviewUrl ?? initial?.googleReviewUrl}
           className="input"
           placeholder="https://g.page/r/…/review"
         />
       </Field>
       {initial && (
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="isActive" defaultChecked={initial.isActive} className="size-4" />
+          <input type="checkbox" name="isActive" defaultChecked={v ? v.isActive === "on" : initial.isActive} className="size-4" />
           Location is active
         </label>
       )}
