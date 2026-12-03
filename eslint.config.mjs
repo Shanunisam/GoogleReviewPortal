@@ -1,2 +1,4 @@
 import next from "eslint-config-next";
-export default [...next, { ignores: [".next/**", "drizzle/**", ".superpowers/**"] }];
+
+const config = [...next, { ignores: [".next/**", "drizzle/**", ".superpowers/**"] }];
+export default config;
