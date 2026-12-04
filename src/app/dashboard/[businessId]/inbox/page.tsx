@@ -30,7 +30,7 @@ export default async function InboxPage({
   };
   const [{ items, total }, locs] = await Promise.all([
     listFeedback(user.id, businessId, filter).catch(() => notFound()),
-    listLocations(user.id, businessId),
+    listLocations(user.id, businessId).catch(() => notFound()),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const qs = (p: number) => {

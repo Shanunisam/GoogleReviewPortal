@@ -13,11 +13,14 @@ export async function isPlatformAdmin(userId: string): Promise<boolean> {
   return !!u?.admin;
 }
 
+type Executor = Pick<typeof db, "insert">;
+
 export async function audit(
   adminUserId: string,
   action: string,
   businessId: string | null,
   metadata?: Record<string, string | number | boolean | null>,
+  exec: Executor = db,
 ): Promise<void> {
-  await db.insert(adminAudit).values({ adminUserId, action, businessId, metadata: metadata ?? null });
+  await exec.insert(adminAudit).values({ adminUserId, action, businessId, metadata: metadata ?? null });
 }

@@ -80,26 +80,25 @@ export async function notifyNewFeedback(responseId: string, sender: EmailSender 
     const html = `<p>${escapeHtml(r.locationName)} received ${escapeHtml(kind)} rated <strong>${r.rating} out of 5</strong>.</p><p><a href="${escapeHtml(link)}">Open it in your dashboard</a></p>`;
 
     for (const recipient of to) {
-      const msg: EmailMessage = { to: recipient, subject, text, html };
-      let status: "sent" | "failed" | "skipped" = "skipped";
-      let error: string | null = null;
-      if (sender) {
+      try {
+        // Claim (response, recipient) first; a racing call for the same feedback gets nothing back and stops.
+        const [claim] = await db
+          .insert(notifications)
+          .values({ businessId: r.businessId, feedbackResponseId: responseId, recipient, status: "skipped" })
+          .onConflictDoNothing()
+          .returning({ id: notifications.id });
+        if (!claim || !sender) continue;
+        const msg: EmailMessage = { to: recipient, subject, text, html };
         try {
           await sender.send(msg);
-          status = "sent";
+          await db.update(notifications).set({ status: "sent", sentAt: new Date() }).where(eq(notifications.id, claim.id));
         } catch (e) {
-          status = "failed";
-          error = e instanceof Error ? e.message.slice(0, 500) : "send failed";
+          const error = e instanceof Error ? e.message.slice(0, 500) : "send failed";
+          await db.update(notifications).set({ status: "failed", error }).where(eq(notifications.id, claim.id));
         }
+      } catch (e) {
+        console.error("alert to one recipient failed", e);
       }
-      await db.insert(notifications).values({
-        businessId: r.businessId,
-        feedbackResponseId: responseId,
-        recipient,
-        status,
-        error,
-        sentAt: status === "sent" ? new Date() : null,
-      });
     }
   } catch (e) {
     console.error("notifyNewFeedback failed", e);

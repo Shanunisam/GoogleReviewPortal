@@ -47,10 +47,12 @@ export async function getEntitlements(businessId: string, now = new Date()): Pro
   else state = "lapsed";
 
   const paidFeatures = state !== "lapsed" && state !== "suspended";
+  // A trial that ended without payment keeps the smallest location limit, not the trial's Pro limit.
+  const unpaidTrial = (row.sub?.status ?? "trial") === "trial" && !paidFeatures;
   return {
     plan,
     state,
-    maxLocations: base.maxLocations,
+    maxLocations: unpaidTrial ? PLANS.starter.maxLocations : base.maxLocations,
     aiDrafts: paidFeatures && base.aiDrafts,
     emailAlerts: paidFeatures && base.emailAlerts,
     periodEnd,
@@ -74,11 +76,19 @@ export async function recordPayment(
   const parsed = paymentInput.safeParse(input);
   if (!parsed.success) throw invalid(parsed.error.issues[0].message);
   const v = parsed.data;
-  const current = await getEntitlements(businessId);
-  const from = Math.max(Date.now(), current.periodEnd.getTime());
-  const periodEnd = new Date(from + v.months * 30 * DAY);
 
-  await db.transaction(async (tx) => {
+  // Lock the business row so concurrent payments extend one after another.
+  return db.transaction(async (tx) => {
+    const [b] = await tx
+      .select({ createdAt: businesses.createdAt })
+      .from(businesses)
+      .where(eq(businesses.id, businessId))
+      .for("update")
+      .limit(1);
+    if (!b) throw notFound("Business not found");
+    const [sub] = await tx.select({ periodEnd: subscriptions.periodEnd }).from(subscriptions).where(eq(subscriptions.businessId, businessId));
+    const currentEnd = sub?.periodEnd ?? trialEnd(b.createdAt);
+    const periodEnd = new Date(Math.max(Date.now(), currentEnd.getTime()) + v.months * 30 * DAY);
     await tx
       .insert(subscriptions)
       .values({ businessId, plan: v.plan, status: "active", periodEnd })
@@ -91,14 +101,15 @@ export async function recordPayment(
       note: v.note.trim(),
       recordedBy: adminUserId,
     });
+    await audit(
+      adminUserId,
+      "payment_recorded",
+      businessId,
+      { plan: v.plan, months: v.months, amountInr: v.amountInr, periodEnd: periodEnd.toISOString() },
+      tx,
+    );
+    return { periodEnd };
   });
-  await audit(adminUserId, "payment_recorded", businessId, {
-    plan: v.plan,
-    months: v.months,
-    amountInr: v.amountInr,
-    periodEnd: periodEnd.toISOString(),
-  });
-  return { periodEnd };
 }
 
 export type PaymentRow = { id: string; plan: PlanCode; months: number; amountInr: number; note: string; createdAt: Date };

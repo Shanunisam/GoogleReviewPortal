@@ -96,18 +96,23 @@ export async function createLocation(
   if (!parsed.success) throw invalid(parsed.error.issues[0].message);
   const googleReviewUrl = checkReviewUrl(parsed.data.googleReviewUrl);
   const ent = await getEntitlements(businessId);
-  const existing = await db.$count(locations, eq(locations.businessId, businessId));
-  if (existing >= ent.maxLocations) {
-    throw invalid(
-      `Your ${PLANS[ent.plan].name} plan includes ${ent.maxLocations} location${ent.maxLocations === 1 ? "" : "s"}. Upgrade to add more.`,
-    );
-  }
   const [b] = await db.select({ slug: businesses.slug }).from(businesses).where(eq(businesses.id, businessId));
   const slug = await uniqueSlug(locations, slugify(`${b.slug}-${parsed.data.name}`, 90));
-  const [loc] = await db
-    .insert(locations)
-    .values({ businessId, name: parsed.data.name, address: parsed.data.address || null, googleReviewUrl, slug })
-    .returning();
+  // Lock the business row so concurrent adds can't both pass the plan's location limit.
+  const loc = await db.transaction(async (tx) => {
+    await tx.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, businessId)).for("update");
+    const existing = await tx.$count(locations, eq(locations.businessId, businessId));
+    if (existing >= ent.maxLocations) {
+      throw invalid(
+        `Your ${PLANS[ent.plan].name} plan includes ${ent.maxLocations} location${ent.maxLocations === 1 ? "" : "s"}. Upgrade to add more.`,
+      );
+    }
+    const [created] = await tx
+      .insert(locations)
+      .values({ businessId, name: parsed.data.name, address: parsed.data.address || null, googleReviewUrl, slug })
+      .returning();
+    return created;
+  });
   return loc;
 }
 

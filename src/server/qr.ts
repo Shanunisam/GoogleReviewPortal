@@ -52,6 +52,9 @@ export async function createQrBatch(
  */
 export async function allocateQrBatch(adminUserId: string, batchId: string, businessId: string): Promise<number> {
   await requirePlatformAdmin(adminUserId);
+  const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+  if (!isUuid(batchId)) throw notFound("Batch not found");
+  if (!isUuid(businessId)) throw notFound("Business not found");
   const [b] = await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
   if (!b) throw notFound("Business not found");
   const moved = await db
@@ -183,9 +186,14 @@ export async function setQrStatus(
   rawCode: string,
   status: Exclude<QrStatus, "unassigned">,
 ): Promise<QrCode> {
+  // Owners switch a code on or off, or retire it for good; only allocation can make it unassigned.
+  if (status !== "active" && status !== "paused" && status !== "retired") throw invalid("Unknown status");
   const q = await getOwnedQr(userId, rawCode, [...MANAGERS]);
-  if (q.status === "retired" && status !== "retired") {
+  if (q.status === "retired") {
     throw new AppError("QR_NOT_ASSIGNABLE", "This QR code has been retired.");
+  }
+  if (q.status === "unassigned" && status !== "retired") {
+    throw new AppError("QR_NOT_ASSIGNABLE", "Set this QR code up before turning it on.");
   }
   const [updated] = await db.update(qrCodes).set({ status }).where(eq(qrCodes.id, q.id)).returning();
   return updated;

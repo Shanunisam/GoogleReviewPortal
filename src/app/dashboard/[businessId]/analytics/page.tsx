@@ -29,7 +29,7 @@ export default async function AnalyticsPage({
   const days = Number(sp.days) || 30;
   const [a, locs] = await Promise.all([
     getAnalytics(user.id, businessId, { days, locationId: sp.location }).catch(() => notFound()),
-    listLocations(user.id, businessId),
+    listLocations(user.id, businessId).catch(() => notFound()),
   ]);
   const maxRating = Math.max(1, ...Object.values(a.ratings));
   const maxDay = Math.max(1, ...a.daily.map((d) => d.count));

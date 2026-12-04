@@ -50,7 +50,12 @@ export async function createDraftAction(
   try {
     const h = await headers();
     const clientKey = h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || null;
-    return { ok: true, outcome: await createDraft(token, slug, input, undefined, { clientKey }) };
+    return { ok: true, outcome: await createDraft(token, slug, input, undefined, {
+        clientKey,
+        onFeedbackSaved: (saved) => {
+          if (saved.shouldNotify) after(() => notifyNewFeedback(saved.responseId));
+        },
+      }) };
   } catch (e) {
     return fail(e);
   }

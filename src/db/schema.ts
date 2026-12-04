@@ -160,7 +160,7 @@ export const qrScans = pgTable(
     scannedAt: timestamp("scanned_at", { withTimezone: true }).defaultNow().notNull(),
     userAgent: varchar("user_agent", { length: 300 }),
   },
-  (t) => [index("qr_scans_code_time").on(t.qrCodeId, t.scannedAt)],
+  (t) => [index("qr_scans_code_time").on(t.qrCodeId, t.scannedAt), index("qr_scans_business_time").on(t.businessId, t.scannedAt)],
 );
 
 export const feedbackKindEnum = pgEnum("feedback_kind", ["private", "public"]);
@@ -287,7 +287,7 @@ export const notifications = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("notifications_response").on(t.feedbackResponseId)],
+  (t) => [uniqueIndex("notifications_response_recipient").on(t.feedbackResponseId, t.recipient)],
 );
 
 export const planEnum = pgEnum("plan_code", ["starter", "growth", "pro"]);
