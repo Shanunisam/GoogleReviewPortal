@@ -43,36 +43,46 @@ const LENGTH: Record<DraftRequest["tone"], string> = {
 
 const Output = z.object({ draft: z.string(), needs_more_detail: z.boolean() });
 
+/** Angle brackets are removed so customer text cannot close or open the data block. */
+const clean = (s: string) => s.replace(/[<>]/g, "");
+
 function userPrompt(req: DraftRequest): string {
   const lang = req.language === "ml" ? "Malayalam (Malayalam script)" : "English";
-  return `Business: ${req.businessName}
+  return `Business: ${clean(req.businessName)}
 Write the review in ${lang}, ${LENGTH[req.tone]}.
 
 <customer_input>
 Star rating: ${req.rating} out of 5
-Aspects the customer picked: ${req.tags.length ? req.tags.join(", ") : "(none)"}
-Customer's comment: ${req.comment.trim() || "(none)"}
+Aspects the customer picked: ${req.tags.length ? clean(req.tags.join(", ")) : "(none)"}
+Customer's comment: ${clean(req.comment).trim() || "(none)"}
 </customer_input>`;
 }
 
-let client: Anthropic | undefined;
+type ParseClient = Pick<Anthropic, "messages">;
 
-export const anthropicDraftGenerator: DraftGenerator = {
-  model: MODEL,
-  async generate(req) {
-    client ??= new Anthropic({ timeout: 20_000, maxRetries: 1 });
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 800,
-      system: SYSTEM,
-      output_config: { effort: "low", format: zodOutputFormat(Output) },
-      messages: [{ role: "user", content: userPrompt(req) }],
-    });
-    if (response.stop_reason !== "end_turn" || !response.parsed_output) {
-      throw new DraftUnavailableError(`draft not produced: ${response.stop_reason}`);
-    }
-    return { draft: response.parsed_output.draft, needsMoreDetail: response.parsed_output.needs_more_detail };
-  },
-};
+let defaultClient: Anthropic | undefined;
+// One attempt with a 20s ceiling, so a customer never waits longer than that.
+const getDefaultClient = () => (defaultClient ??= new Anthropic({ timeout: 20_000, maxRetries: 0 }));
+
+export function createAnthropicDraftGenerator(getClient: () => ParseClient = getDefaultClient): DraftGenerator {
+  return {
+    model: MODEL,
+    async generate(req) {
+      const response = await getClient().messages.parse({
+        model: MODEL,
+        max_tokens: 800,
+        system: SYSTEM,
+        output_config: { effort: "low", format: zodOutputFormat(Output) },
+        messages: [{ role: "user", content: userPrompt(req) }],
+      });
+      if (response.stop_reason !== "end_turn" || !response.parsed_output) {
+        throw new DraftUnavailableError(`draft not produced: ${response.stop_reason}`);
+      }
+      return { draft: response.parsed_output.draft, needsMoreDetail: response.parsed_output.needs_more_detail };
+    },
+  };
+}
+
+export const anthropicDraftGenerator: DraftGenerator = createAnthropicDraftGenerator();
 
 export const __test = { userPrompt, SYSTEM };

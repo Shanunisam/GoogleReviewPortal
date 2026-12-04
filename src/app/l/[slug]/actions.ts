@@ -30,9 +30,10 @@ export async function saveFeedbackAction(
   token: string,
   slug: string,
   input: FeedbackInput,
-): Promise<Result<{ responseId: string }>> {
+): Promise<Result<object>> {
   try {
-    return { ok: true, ...(await saveFeedback(token, slug, input)) };
+    await saveFeedback(token, slug, input); // the response id stays on the server
+    return { ok: true };
   } catch (e) {
     return fail(e);
   }
@@ -44,7 +45,9 @@ export async function createDraftAction(
   input: DraftInput,
 ): Promise<Result<{ outcome: DraftOutcome }>> {
   try {
-    return { ok: true, outcome: await createDraft(token, slug, input) };
+    const h = await headers();
+    const clientKey = h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || null;
+    return { ok: true, outcome: await createDraft(token, slug, input, undefined, { clientKey }) };
   } catch (e) {
     return fail(e);
   }

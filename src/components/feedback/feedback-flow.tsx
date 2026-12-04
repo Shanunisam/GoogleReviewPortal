@@ -56,6 +56,8 @@ export function FeedbackFlow(props: Props) {
   const [review, setReview] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [drafted, setDrafted] = useState(false);
+  // What the current AI draft was written from, so a changed rating or comment drops a stale draft.
+  const [draftBasis, setDraftBasis] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
@@ -103,7 +105,12 @@ export function FeedbackFlow(props: Props) {
     const r = await saveFeedbackAction(token, slug, feedback("public"));
     setBusy(false);
     if (!r.ok) return handleFailure(r);
-    if (!review) setReview(comment.trim());
+    const basis = JSON.stringify([rating, picked, comment]);
+    if (drafted && draftBasis !== basis) {
+      setDrafted(false);
+      setReview(comment.trim());
+      setNotice(null);
+    } else if (!review) setReview(comment.trim());
     setStep("google");
   }
 
@@ -118,6 +125,7 @@ export function FeedbackFlow(props: Props) {
     if (r.outcome.kind === "draft") {
       setReview(r.outcome.draft);
       setDrafted(true);
+      setDraftBasis(JSON.stringify([rating, picked, comment]));
     } else setNotice(r.outcome.kind);
   }
 
@@ -407,7 +415,7 @@ export function FeedbackFlow(props: Props) {
           {step === "thanks-private" && (
             <>
               <p className="mt-4 text-sm text-slate-500">{t("alsoGoogle")}</p>
-              <button type="button" onClick={goGoogle} className="btn-secondary">
+              <button type="button" onClick={goGoogle} disabled={busy} className="btn-secondary">
                 {t("writeGoogle")}
               </button>
             </>

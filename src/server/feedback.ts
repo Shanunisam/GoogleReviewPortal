@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
 import { events, feedbackResponses, feedbackSessions, qrCodes } from "@/db/schema";
@@ -97,7 +97,14 @@ export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Pr
   const tags = [...new Set(v.tags)];
   if (tags.some((t) => !isValidTag(ctx.location.category, t))) throw invalid("Unknown option selected.");
 
-  const consented = v.contact?.consent === true;
+  const name = v.contact?.name.trim() || null;
+  const contactDetail = v.contact?.contact.trim() || null;
+  const consented = v.contact?.consent === true && Boolean(name || contactDetail);
+  const contactFields = {
+    customerName: consented ? name : null,
+    customerContact: consented ? contactDetail : null,
+    contactConsent: consented,
+  };
   const values = {
     businessId: ctx.location.businessId,
     locationId: ctx.location.locationId,
@@ -107,20 +114,33 @@ export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Pr
     comment: v.comment.trim(),
     kind: v.kind,
     needsAttention: v.rating <= 2,
-    customerName: consented ? v.contact!.name.trim() || null : null,
-    customerContact: consented ? v.contact!.contact.trim() || null : null,
-    contactConsent: consented,
+    ...contactFields,
+  };
+  // A later public save (Google path, AI draft) must never turn private feedback public
+  // or wipe contact details the customer chose to share; only the private form sets those.
+  const updateSet = {
+    rating: values.rating,
+    tags: values.tags,
+    comment: values.comment,
+    needsAttention: values.needsAttention,
+    kind: sql`CASE WHEN ${feedbackResponses.kind} = 'private' THEN 'private'::feedback_kind ELSE excluded.kind END`,
+    ...(v.contact ? contactFields : {}),
+    updatedAt: new Date(),
   };
 
   const [row] = await db
     .insert(feedbackResponses)
     .values(values)
-    .onConflictDoUpdate({ target: feedbackResponses.sessionId, set: { ...values, updatedAt: new Date() } })
+    .onConflictDoUpdate({ target: feedbackResponses.sessionId, set: updateSet })
     .returning({ id: feedbackResponses.id });
 
   if (v.kind === "private") {
-    await db.update(feedbackSessions).set({ completedAt: new Date() }).where(eq(feedbackSessions.id, ctx.sessionId));
-    await logEvent(ctx, "private_submitted", { rating: v.rating });
+    const first = await db
+      .update(feedbackSessions)
+      .set({ completedAt: new Date() })
+      .where(and(eq(feedbackSessions.id, ctx.sessionId), isNull(feedbackSessions.completedAt)))
+      .returning({ id: feedbackSessions.id });
+    if (first.length) await logEvent(ctx, "private_submitted", { rating: v.rating });
   }
   return { responseId: row.id };
 }
