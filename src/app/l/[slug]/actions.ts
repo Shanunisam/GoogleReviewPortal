@@ -1,6 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { notifyNewFeedback } from "@/server/notify";
 import { AppError } from "@/server/errors";
 import { recordEvent, saveFeedback, startSession, type FeedbackInput, type PublicEvent } from "@/server/feedback";
 import { createDraft, type DraftInput, type DraftOutcome } from "@/server/review-draft";
@@ -32,7 +34,8 @@ export async function saveFeedbackAction(
   input: FeedbackInput,
 ): Promise<Result<object>> {
   try {
-    await saveFeedback(token, slug, input); // the response id stays on the server
+    const saved = await saveFeedback(token, slug, input); // the response id stays on the server
+    if (saved.shouldNotify) after(() => notifyNewFeedback(saved.responseId));
     return { ok: true };
   } catch (e) {
     return fail(e);
