@@ -18,6 +18,8 @@ type Props = {
   tags: Tag[];
   qr: string | null;
   initialLang: Lang;
+  /** "rules": built-in tidier of the customer's own words; "ai": AI draft from their answers. */
+  helper: "ai" | "rules";
 };
 
 type Step = "rate" | "google" | "handoff" | "private" | "thanks-private" | "thanks-posted";
@@ -44,6 +46,7 @@ function store(slug: string, token: string) {
 export function FeedbackFlow(props: Props) {
   const { slug, businessName, locationName, googleReviewUrl, tags, qr } = props;
   const [lang, setLang] = useState<Lang>(props.initialLang);
+  const rules = props.helper === "rules";
   const t = (key: StringKey, vars?: Record<string, string | number>) =>
     translate(lang, key, { business: businessName, ...vars });
 
@@ -293,12 +296,14 @@ export function FeedbackFlow(props: Props) {
           <button type="button" onClick={() => setStep("rate")} className="self-start text-sm text-teal-700 underline">
             ← {t("back")}
           </button>
-          <h1 className="text-xl font-bold">{drafted ? t("draftReadyHeading") : t("writeGoogle")}</h1>
-          {drafted && <p className="text-sm text-slate-600">{t("draftReadyBody")}</p>}
+          <h1 className="text-xl font-bold">
+            {drafted ? t(rules ? "tidyReadyHeading" : "draftReadyHeading") : t("writeGoogle")}
+          </h1>
+          {drafted && <p className="text-sm text-slate-600">{t(rules ? "tidyReadyBody" : "draftReadyBody")}</p>}
 
           {!drafted && (
             <div className="card flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-sm">
+              <div className={rules ? "hidden" : "flex items-center gap-2 text-sm"}>
                 <span className="text-slate-600">{t("toneLabel")}:</span>
                 {(["concise", "natural", "detailed"] as const).map((v) => (
                   <button
@@ -313,7 +318,7 @@ export function FeedbackFlow(props: Props) {
                 ))}
               </div>
               <button type="button" onClick={askForDraft} disabled={busy} className="btn-secondary">
-                {busy ? t("drafting") : t("helpMeWrite")}
+                {busy ? t(rules ? "tidying" : "drafting") : t(rules ? "tidyButton" : "helpMeWrite")}
               </button>
             </div>
           )}
@@ -333,7 +338,7 @@ export function FeedbackFlow(props: Props) {
               maxLength={4000}
               className="input"
             />
-            {drafted && <span className="text-xs text-slate-500">{t("aiNote")}</span>}
+            {drafted && <span className="text-xs text-slate-500">{t(rules ? "tidyNote" : "aiNote")}</span>}
           </label>
 
           <button type="button" onClick={copyAndContinue} disabled={!review.trim()} className="btn-primary py-3">

@@ -5,8 +5,9 @@ import { db } from "@/db/client";
 import { events, reviewDrafts } from "@/db/schema";
 import { tagsFor } from "@/lib/tags";
 import { pickDraftGenerator, type DraftGenerator } from "./draft-generator";
+import { getEntitlements } from "./billing";
 import { invalid } from "./errors";
-import { logEvent, resolveSession, saveFeedbackFor } from "./feedback";
+import { logEvent, resolveSession, saveFeedbackFor, type SaveResult } from "./feedback";
 
 export const MAX_DRAFTS_PER_SESSION = 5;
 export const MAX_DRAFTS_PER_BUSINESS_HOUR = 300;
@@ -24,7 +25,7 @@ const draftInput = z.object({
 });
 
 export type DraftInput = z.input<typeof draftInput>;
-export type DraftOptions = { clientKey?: string | null };
+export type DraftOptions = { clientKey?: string | null; onFeedbackSaved?: (r: SaveResult) => void };
 
 export type DraftOutcome = { kind: "draft"; draft: string } | { kind: "needs_detail" } | { kind: "unavailable" };
 
@@ -62,11 +63,15 @@ export async function createDraft(
   const input = parsed.data;
   const ctx = await resolveSession(token, slug);
   // The customer's own answers are feedback for the business whether or not a draft is produced.
-  await saveFeedbackFor(ctx, { rating: input.rating, tags: input.tags, comment: input.comment, kind: "public" });
+  const saved = await saveFeedbackFor(ctx, { rating: input.rating, tags: input.tags, comment: input.comment, kind: "public" });
+  opts.onFeedbackSaved?.(saved);
 
   if (input.tags.length === 0 && input.comment.trim().length < MIN_COMMENT_CHARS) {
     return { kind: "needs_detail" };
   }
+
+  // Plans without AI drafts (or lapsed/suspended ones) still let customers write their own review.
+  if (!(await getEntitlements(ctx.location.businessId)).aiDrafts) return { kind: "unavailable" };
 
   // Reserve an attempt before calling the model, then count. Every model call counts, whatever
   // its outcome, and concurrent requests each see the others' reservations.

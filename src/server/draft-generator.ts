@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { ruleDraftGenerator } from "./rule-refiner";
 
 export type DraftRequest = {
   rating: number;
@@ -138,11 +139,24 @@ export function createCompatDraftGenerator(cfg: CompatConfig, fetchImpl: typeof 
   };
 }
 
+export type HelperMode = "ai" | "rules";
+
 /**
- * DRAFT_API_KEY + DRAFT_API_URL + DRAFT_MODEL (all three) select a free test provider;
- * otherwise Anthropic. Models come and go on free tiers, so none is hardcoded.
+ * Which writing helper customers get:
+ * - DRAFT_PROVIDER=rules forces the built-in tidier (no AI, no API key).
+ * - DRAFT_API_KEY + DRAFT_API_URL + DRAFT_MODEL use any OpenAI-compatible API (free test keys).
+ * - ANTHROPIC_API_KEY uses Claude.
+ * - Nothing set: the built-in tidier.
  */
+export function helperMode(): HelperMode {
+  if (process.env.DRAFT_PROVIDER === "rules") return "rules";
+  if (process.env.DRAFT_API_KEY && process.env.DRAFT_API_URL && process.env.DRAFT_MODEL) return "ai";
+  if (process.env.ANTHROPIC_API_KEY) return "ai";
+  return "rules";
+}
+
 export function pickDraftGenerator(): DraftGenerator {
+  if (helperMode() === "rules") return ruleDraftGenerator;
   const apiKey = process.env.DRAFT_API_KEY;
   const baseUrl = process.env.DRAFT_API_URL;
   const model = process.env.DRAFT_MODEL;

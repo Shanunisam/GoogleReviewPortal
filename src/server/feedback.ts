@@ -85,12 +85,14 @@ const feedbackInput = z.object({
 
 export type FeedbackInput = z.input<typeof feedbackInput>;
 
-export async function saveFeedback(token: string, slug: string, input: FeedbackInput): Promise<{ responseId: string }> {
+export type SaveResult = { responseId: string; shouldNotify: boolean };
+
+export async function saveFeedback(token: string, slug: string, input: FeedbackInput): Promise<SaveResult> {
   const ctx = await resolveSession(token, slug);
   return saveFeedbackFor(ctx, input);
 }
 
-export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Promise<{ responseId: string }> {
+export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Promise<SaveResult> {
   const parsed = feedbackInput.safeParse(input);
   if (!parsed.success) throw invalid(parsed.error.issues[0].message);
   const v = parsed.data;
@@ -132,7 +134,7 @@ export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Pr
     .insert(feedbackResponses)
     .values(values)
     .onConflictDoUpdate({ target: feedbackResponses.sessionId, set: updateSet })
-    .returning({ id: feedbackResponses.id });
+    .returning({ id: feedbackResponses.id, inserted: sql<boolean>`(xmax = 0)` });
 
   if (v.kind === "private") {
     const first = await db
@@ -140,9 +142,13 @@ export async function saveFeedbackFor(ctx: SessionCtx, input: FeedbackInput): Pr
       .set({ completedAt: new Date() })
       .where(and(eq(feedbackSessions.id, ctx.sessionId), isNull(feedbackSessions.completedAt)))
       .returning({ id: feedbackSessions.id });
-    if (first.length) await logEvent(ctx, "private_submitted", { rating: v.rating });
+    if (first.length) {
+      await logEvent(ctx, "private_submitted", { rating: v.rating });
+      return { responseId: row.id, shouldNotify: true };
+    }
   }
-  return { responseId: row.id };
+  // A brand-new low rating alerts the owner even when the customer chose the Google path.
+  return { responseId: row.id, shouldNotify: row.inserted && v.rating <= 2 };
 }
 
 export const PUBLIC_EVENTS = ["google_opened", "draft_copied", "copy_failed", "posted_self_report"] as const;

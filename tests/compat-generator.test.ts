@@ -33,15 +33,17 @@ describe("OpenAI-compatible draft generator (free test keys)", () => {
     await expect(createCompatDraftGenerator(cfg, fetchReturning(200, chat("Sure! Here is a review")) as never).generate(req)).rejects.toThrow();
   });
 
-  it("uses the test key when DRAFT_API_KEY is set, otherwise Anthropic", () => {
+  it("uses the test key when all DRAFT_ settings are set, otherwise the next option", () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("DRAFT_API_KEY", "x");
     vi.stubEnv("DRAFT_API_URL", "https://api.groq.com/openai/v1");
     vi.stubEnv("DRAFT_MODEL", "some-free-model");
     expect(pickDraftGenerator().model).toBe("some-free-model");
     vi.stubEnv("DRAFT_MODEL", "");
-    expect(pickDraftGenerator().model).toBe("claude-haiku-5-5");
+    expect(pickDraftGenerator().model).toBe("rules-v1");
     vi.stubEnv("DRAFT_MODEL", "some-free-model");
     vi.stubEnv("DRAFT_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");
     expect(pickDraftGenerator().model).toBe("claude-haiku-5-5");
   });
 });

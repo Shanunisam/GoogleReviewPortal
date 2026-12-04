@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireUser } from "@/lib/session";
+import { isPlatformAdmin } from "@/server/audit";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const admin = await isPlatformAdmin(user.id);
   return (
     <div className="min-h-dvh">
       <header className="border-b border-slate-200 bg-white">
@@ -12,6 +14,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
             Review Assistant
           </Link>
           <div className="flex items-center gap-4">
+            {admin && (
+              <Link href="/admin" className="text-sm text-teal-700 underline">
+                Admin
+              </Link>
+            )}
             <span className="hidden text-sm text-slate-500 sm:inline">{user.email}</span>
             <SignOutButton />
           </div>

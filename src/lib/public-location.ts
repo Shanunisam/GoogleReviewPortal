@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import { businesses, locations } from "@/db/schema";
 
@@ -27,7 +27,7 @@ export async function getPublicLocation(slug: string): Promise<PublicLocation | 
     })
     .from(locations)
     .innerJoin(businesses, eq(businesses.id, locations.businessId))
-    .where(and(eq(locations.slug, slug), eq(locations.isActive, true)))
+    .where(and(eq(locations.slug, slug), eq(locations.isActive, true), isNull(businesses.suspendedAt)))
     .limit(1);
   return row ?? null;
 }
