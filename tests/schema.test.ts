@@ -35,3 +35,24 @@ describe("schema", () => {
     expect(q.businessId).toBeNull();
   });
 });
+
+describe("feedback schema", () => {
+  it("allows only one feedback response per session", async () => {
+    const { feedbackSessions, feedbackResponses } = await import("@/db/schema");
+    await db.insert(user).values({ id: "u2", name: "O", email: "o2@example.com" });
+    const [b] = await db.insert(businesses).values({ name: "B", slug: "b", category: "retail", createdBy: "u2" }).returning();
+    const [l] = await db
+      .insert(locations)
+      .values({ businessId: b.id, name: "L", slug: "b-l", googleReviewUrl: "https://g.page/r/x/review" })
+      .returning();
+    const [s] = await db
+      .insert(feedbackSessions)
+      .values({ businessId: b.id, locationId: l.id, tokenHash: "h1", language: "en" })
+      .returning();
+    const row = { businessId: b.id, locationId: l.id, sessionId: s.id, rating: 4, tags: ["cleanliness"], comment: "ok", kind: "private" as const };
+    const [r] = await db.insert(feedbackResponses).values(row).returning();
+    expect(r.status).toBe("new");
+    expect(r.contactConsent).toBe(false);
+    await expect(db.insert(feedbackResponses).values(row)).rejects.toThrow();
+  });
+});

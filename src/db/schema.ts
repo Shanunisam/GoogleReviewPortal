@@ -1,6 +1,8 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  jsonb,
+  smallint,
   index,
   integer,
   pgEnum,
@@ -159,6 +161,90 @@ export const qrScans = pgTable(
   (t) => [index("qr_scans_code_time").on(t.qrCodeId, t.scannedAt)],
 );
 
+export const feedbackKindEnum = pgEnum("feedback_kind", ["private", "public"]);
+export const feedbackStatusEnum = pgEnum("feedback_status", ["new", "in_progress", "resolved", "closed"]);
+
+export const feedbackSessions = pgTable(
+  "feedback_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    qrCodeId: uuid("qr_code_id").references(() => qrCodes.id, { onDelete: "set null" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    language: varchar("language", { length: 5 }).notNull().default("en"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [index("feedback_sessions_location").on(t.locationId, t.startedAt)],
+);
+
+export const feedbackResponses = pgTable(
+  "feedback_responses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    sessionId: uuid("session_id")
+      .notNull()
+      .unique()
+      .references(() => feedbackSessions.id, { onDelete: "cascade" }),
+    rating: smallint("rating").notNull(),
+    tags: text("tags").array().notNull().default([]),
+    comment: text("comment").notNull().default(""),
+    kind: feedbackKindEnum("kind").notNull(),
+    status: feedbackStatusEnum("status").notNull().default("new"),
+    needsAttention: boolean("needs_attention").notNull().default(false),
+    customerName: varchar("customer_name", { length: 120 }),
+    customerContact: varchar("customer_contact", { length: 160 }),
+    contactConsent: boolean("contact_consent").notNull().default(false),
+    postedSelfReport: boolean("posted_self_report").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index("feedback_responses_business_time").on(t.businessId, t.createdAt)],
+);
+
+export const reviewDrafts = pgTable("review_drafts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id")
+    .notNull()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  sessionId: uuid("session_id")
+    .notNull()
+    .references(() => feedbackSessions.id, { onDelete: "cascade" }),
+  language: varchar("language", { length: 5 }).notNull(),
+  tone: varchar("tone", { length: 20 }).notNull(),
+  sourceText: text("source_text").notNull(),
+  draftText: text("draft_text").notNull(),
+  model: varchar("model", { length: 60 }).notNull(),
+  copiedAt: timestamp("copied_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    locationId: uuid("location_id").references(() => locations.id, { onDelete: "set null" }),
+    sessionId: uuid("session_id").references(() => feedbackSessions.id, { onDelete: "set null" }),
+    type: varchar("type", { length: 40 }).notNull(),
+    metadata: jsonb("metadata").$type<Record<string, string | number | boolean>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("events_business_time").on(t.businessId, t.createdAt)],
+);
+
 export const businessesRelations = relations(businesses, ({ many }) => ({
   locations: many(locations),
   memberships: many(memberships),
@@ -174,4 +260,5 @@ export type Location = typeof locations.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
 export type Role = (typeof roleEnum.enumValues)[number];
 export type QrCode = typeof qrCodes.$inferSelect;
+export type FeedbackResponse = typeof feedbackResponses.$inferSelect;
 export type QrStatus = (typeof qrStatusEnum.enumValues)[number];
