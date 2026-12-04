@@ -1,16 +1,13 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { businesses, locations, qrBatches, qrCodes, qrScans, user, type QrCode, type QrStatus } from "@/db/schema";
-import { generateQrCode, normalizeQrCode } from "@/lib/qr-code";
+import { businesses, locations, qrBatches, qrCodes, qrScans, type QrCode, type QrStatus } from "@/db/schema";
+import { generateQrCode, normalizeQrCode, qrUrl } from "@/lib/qr-code";
+import { audit, requirePlatformAdmin } from "./audit";
 import { requireMembership, getLocationForUser } from "./businesses";
-import { AppError, forbidden, invalid, notFound } from "./errors";
+import { AppError, invalid, notFound } from "./errors";
 
 const MANAGERS = ["owner", "manager"] as const;
 
-async function requirePlatformAdmin(userId: string) {
-  const [u] = await db.select({ admin: user.isPlatformAdmin }).from(user).where(eq(user.id, userId)).limit(1);
-  if (!u?.admin) throw forbidden();
-}
 
 export async function createQrBatch(
   adminUserId: string,
@@ -42,6 +39,9 @@ export async function createQrBatch(
     }
     if (codes.size < quantity) throw new Error("Could not generate enough unique QR codes");
     return { batchId: batch.id, codes: [...codes] };
+  }).then(async (r) => {
+    await audit(adminUserId, "qr_batch_created", null, { batchId: r.batchId, quantity });
+    return r;
   });
 }
 
@@ -59,7 +59,52 @@ export async function allocateQrBatch(adminUserId: string, batchId: string, busi
     .set({ businessId })
     .where(and(eq(qrCodes.batchId, batchId), eq(qrCodes.status, "unassigned")))
     .returning({ id: qrCodes.id });
+  await audit(adminUserId, "qr_batch_allocated", businessId, { batchId, codes: moved.length });
   return moved.length;
+}
+
+export type BatchSummary = {
+  id: string;
+  name: string;
+  quantity: number;
+  createdAt: Date;
+  allocatedTo: string | null;
+  assigned: number;
+};
+
+export async function listBatches(adminUserId: string): Promise<BatchSummary[]> {
+  await requirePlatformAdmin(adminUserId);
+  const rows = await db
+    .select({
+      id: qrBatches.id,
+      name: qrBatches.name,
+      quantity: qrBatches.quantity,
+      createdAt: qrBatches.createdAt,
+      allocatedTo: sql<string | null>`(array_agg(distinct ${businesses.name}) filter (where ${businesses.name} is not null))[1]`,
+      assigned: sql<number>`count(${qrCodes.id}) filter (where ${qrCodes.status} <> 'unassigned')`.mapWith(Number),
+    })
+    .from(qrBatches)
+    .leftJoin(qrCodes, eq(qrCodes.batchId, qrBatches.id))
+    .leftJoin(businesses, eq(businesses.id, qrCodes.businessId))
+    .groupBy(qrBatches.id)
+    .orderBy(desc(qrBatches.createdAt), desc(qrBatches.id));
+  return rows;
+}
+
+export async function getBatchCodes(adminUserId: string, batchId: string): Promise<{ code: string; url: string }[]> {
+  await requirePlatformAdmin(adminUserId);
+  if (!/^[0-9a-f-]{36}$/i.test(batchId)) throw notFound("Batch not found");
+  const rows = await db
+    .select({ code: qrCodes.code })
+    .from(qrCodes)
+    .where(eq(qrCodes.batchId, batchId))
+    .orderBy(asc(qrCodes.code));
+  return rows.map((r) => ({ code: r.code, url: qrUrl(r.code) }));
+}
+
+/** Any member of the business that holds the code (for downloads); everyone else gets NOT_FOUND. */
+export async function getQrForMember(userId: string, rawCode: string): Promise<QrCode> {
+  return getOwnedQr(userId, rawCode);
 }
 
 type AssignTarget = { locationId: string } | { businessId: string; targetUrl: string };
@@ -155,7 +200,7 @@ export async function listQrCodes(userId: string, businessId: string): Promise<Q
     .from(qrCodes)
     .leftJoin(locations, eq(locations.id, qrCodes.locationId))
     .where(eq(qrCodes.businessId, businessId))
-    .orderBy(desc(qrCodes.assignedAt));
+    .orderBy(sql`${qrCodes.assignedAt} desc nulls last`, asc(qrCodes.code));
   if (rows.length === 0) return [];
   const counts = await db
     .select({ id: qrScans.qrCodeId, n: count() })
