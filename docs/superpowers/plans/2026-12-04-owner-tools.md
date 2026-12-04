@@ -18,7 +18,7 @@
 - Alert emails contain business/location name, rating and a dashboard link only, never comment text or contact details (§6.7).
 - Email failure never fails feedback submission; it is recorded as a failed `notifications` row (§16).
 - Analytics never call a Google handoff a published review; self-reports are labelled "self-reported (unverified)" (§6.8, §19.10).
-- Plans (§17): starter ₹499 (1 location, no AI drafts, no email alerts), growth ₹999 (1 location, AI drafts, email alerts), pro ₹1,999 (10 locations, AI drafts, email alerts). New business: 14-day trial with growth entitlements. Lapsed (period end + 7-day grace passed): customer page keeps working (private feedback and manual Google review), AI drafts and alerts off, dashboard shows a renew banner.
+- Plans (§17): starter ₹499 (1 location, no AI drafts, no email alerts), growth ₹999 (1 location, AI drafts, email alerts), pro ₹1,999 (10 locations, AI drafts, email alerts). New business: 14-day trial with pro entitlements (ruling 2026-12-04: growth allows 1 location, which would block multi-location trials). Lapsed (period end + 7-day grace passed): customer page keeps working (private feedback and manual Google review), AI drafts and alerts off, dashboard shows a renew banner.
 - Suspended business: public page and its QR codes show the inactive page; dashboard read-only banner.
 - Admin actions (batch, allocate, payment, suspend) write an `admin_audit` row (§4.4).
 - Dashboard URLs may contain ids (authenticated); public URLs still never do.

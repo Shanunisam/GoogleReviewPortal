@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { events, reviewDrafts } from "@/db/schema";
 import { tagsFor } from "@/lib/tags";
 import { pickDraftGenerator, type DraftGenerator } from "./draft-generator";
+import { getEntitlements } from "./billing";
 import { invalid } from "./errors";
 import { logEvent, resolveSession, saveFeedbackFor } from "./feedback";
 
@@ -67,6 +68,9 @@ export async function createDraft(
   if (input.tags.length === 0 && input.comment.trim().length < MIN_COMMENT_CHARS) {
     return { kind: "needs_detail" };
   }
+
+  // Plans without AI drafts (or lapsed/suspended ones) still let customers write their own review.
+  if (!(await getEntitlements(ctx.location.businessId)).aiDrafts) return { kind: "unavailable" };
 
   // Reserve an attempt before calling the model, then count. Every model call counts, whatever
   // its outcome, and concurrent requests each see the others' reservations.

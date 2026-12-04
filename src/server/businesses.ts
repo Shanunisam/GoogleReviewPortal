@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
-import { businesses, locations, memberships, type Business, type Location, type Role } from "@/db/schema";
+import { businesses, locations, memberships, subscriptions, type Business, type Location, type Role } from "@/db/schema";
+import { PLANS, TRIAL_PLAN } from "@/lib/plans";
+import { getEntitlements, trialEnd } from "./billing";
 import { validateGoogleReviewUrl } from "@/lib/google-review-url";
 import { slugify, withSuffix } from "@/lib/slug";
 import { forbidden, invalid, notFound } from "./errors";
@@ -50,6 +52,7 @@ export async function createBusinessWithOwner(
       .values({ ...parsed.data, slug, createdBy: userId })
       .returning();
     await tx.insert(memberships).values({ userId, businessId: b.id, role: "owner" });
+    await tx.insert(subscriptions).values({ businessId: b.id, plan: TRIAL_PLAN, status: "trial", periodEnd: trialEnd() });
     return b;
   });
 }
@@ -92,6 +95,13 @@ export async function createLocation(
   const parsed = locationInput.safeParse(input);
   if (!parsed.success) throw invalid(parsed.error.issues[0].message);
   const googleReviewUrl = checkReviewUrl(parsed.data.googleReviewUrl);
+  const ent = await getEntitlements(businessId);
+  const existing = await db.$count(locations, eq(locations.businessId, businessId));
+  if (existing >= ent.maxLocations) {
+    throw invalid(
+      `Your ${PLANS[ent.plan].name} plan includes ${ent.maxLocations} location${ent.maxLocations === 1 ? "" : "s"}. Upgrade to add more.`,
+    );
+  }
   const [b] = await db.select({ slug: businesses.slug }).from(businesses).where(eq(businesses.id, businessId));
   const slug = await uniqueSlug(locations, slugify(`${b.slug}-${parsed.data.name}`, 90));
   const [loc] = await db

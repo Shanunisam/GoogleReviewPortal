@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { businesses, feedbackResponses, locations, memberships, notifications, user } from "@/db/schema";
 import { env } from "@/env";
 import { emailSender, type EmailMessage, type EmailSender } from "@/lib/email";
+import { getEntitlements } from "./billing";
 import { requireMembership } from "./businesses";
 import { invalid } from "./errors";
 
@@ -68,6 +69,7 @@ export async function notifyNewFeedback(responseId: string, sender: EmailSender 
       .where(eq(feedbackResponses.id, responseId))
       .limit(1);
     if (!r) return;
+    if (!(await getEntitlements(r.businessId)).emailAlerts) return;
 
     const to = await recipientsFor(r.businessId, r.alertEmails);
     const link = `${env().APP_URL}/dashboard/${r.businessId}/inbox/${responseId}`;

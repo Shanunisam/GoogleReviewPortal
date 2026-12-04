@@ -71,5 +71,5 @@ CREATE INDEX "notifications_response" ON "notifications" USING btree ("feedback_
 CREATE INDEX "events_business_type_time" ON "events" USING btree ("business_id","type","created_at");--> statement-breakpoint
 CREATE INDEX "events_session" ON "events" USING btree ("session_id");--> statement-breakpoint
 INSERT INTO "subscriptions" ("business_id", "plan", "status", "period_end")
-SELECT "id", 'growth', 'trial', now() + interval '14 days' FROM "businesses"
+SELECT "id", 'pro', 'trial', now() + interval '14 days' FROM "businesses"
 ON CONFLICT ("business_id") DO NOTHING;
