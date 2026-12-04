@@ -81,6 +81,8 @@ export const businesses = pgTable("businesses", {
   name: varchar("name", { length: 120 }).notNull(),
   slug: varchar("slug", { length: 80 }).notNull().unique(),
   category: varchar("category", { length: 60 }).notNull(),
+  alertEmails: text("alert_emails").array().notNull().default([]),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
   createdBy: text("created_by")
     .notNull()
     .references(() => user.id),
@@ -242,7 +244,95 @@ export const events = pgTable(
     metadata: jsonb("metadata").$type<Record<string, string | number | boolean>>(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index("events_business_time").on(t.businessId, t.createdAt)],
+  (t) => [
+    index("events_business_time").on(t.businessId, t.createdAt),
+    index("events_business_type_time").on(t.businessId, t.type, t.createdAt),
+    index("events_session").on(t.sessionId),
+  ],
+);
+
+export const feedbackNotes = pgTable(
+  "feedback_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    feedbackResponseId: uuid("feedback_response_id")
+      .notNull()
+      .references(() => feedbackResponses.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    note: text("note").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("feedback_notes_response").on(t.feedbackResponseId)],
+);
+
+export const notificationStatusEnum = pgEnum("notification_status", ["sent", "failed", "skipped"]);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    feedbackResponseId: uuid("feedback_response_id").references(() => feedbackResponses.id, { onDelete: "cascade" }),
+    channel: varchar("channel", { length: 20 }).notNull().default("email"),
+    recipient: varchar("recipient", { length: 254 }).notNull(),
+    status: notificationStatusEnum("status").notNull(),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("notifications_response").on(t.feedbackResponseId)],
+);
+
+export const planEnum = pgEnum("plan_code", ["starter", "growth", "pro"]);
+export const subscriptionStatusEnum = pgEnum("subscription_status", ["trial", "active", "cancelled"]);
+
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id")
+    .notNull()
+    .unique()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  plan: planEnum("plan").notNull(),
+  status: subscriptionStatusEnum("status").notNull(),
+  periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+  ...timestamps,
+});
+
+export const payments = pgTable("payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id")
+    .notNull()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  plan: planEnum("plan").notNull(),
+  months: integer("months").notNull(),
+  amountInr: integer("amount_inr").notNull(),
+  note: text("note").notNull().default(""),
+  recordedBy: text("recorded_by")
+    .notNull()
+    .references(() => user.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const adminAudit = pgTable(
+  "admin_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminUserId: text("admin_user_id")
+      .notNull()
+      .references(() => user.id),
+    action: varchar("action", { length: 40 }).notNull(),
+    businessId: uuid("business_id").references(() => businesses.id, { onDelete: "set null" }),
+    metadata: jsonb("metadata").$type<Record<string, string | number | boolean | null>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("admin_audit_business").on(t.businessId, t.createdAt)],
 );
 
 export const businessesRelations = relations(businesses, ({ many }) => ({
@@ -258,6 +348,8 @@ export type User = typeof user.$inferSelect;
 export type Business = typeof businesses.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
+export type FeedbackStatus = (typeof feedbackStatusEnum.enumValues)[number];
+export type PlanCode = (typeof planEnum.enumValues)[number];
 export type Role = (typeof roleEnum.enumValues)[number];
 export type QrCode = typeof qrCodes.$inferSelect;
 export type FeedbackResponse = typeof feedbackResponses.$inferSelect;

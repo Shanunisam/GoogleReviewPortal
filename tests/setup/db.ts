@@ -2,6 +2,11 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 
 const TABLES = [
+  "admin_audit",
+  "payments",
+  "subscriptions",
+  "notifications",
+  "feedback_notes",
   "events",
   "review_drafts",
   "feedback_responses",
