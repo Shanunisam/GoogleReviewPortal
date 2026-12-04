@@ -220,9 +220,10 @@ export async function resolveQr(rawCode: string, userAgent?: string | null): Pro
   const code = normalizeQrCode(rawCode);
   if (!code) return { kind: "inactive", reason: "unknown" };
   const [row] = await db
-    .select({ qr: qrCodes, slug: locations.slug, locationActive: locations.isActive })
+    .select({ qr: qrCodes, slug: locations.slug, locationActive: locations.isActive, suspendedAt: businesses.suspendedAt })
     .from(qrCodes)
     .leftJoin(locations, eq(locations.id, qrCodes.locationId))
+    .leftJoin(businesses, eq(businesses.id, qrCodes.businessId))
     .where(eq(qrCodes.code, code))
     .limit(1);
   if (!row) return { kind: "inactive", reason: "unknown" };
@@ -241,7 +242,7 @@ export async function resolveQr(rawCode: string, userAgent?: string | null): Pro
   const { qr } = row;
   if (qr.status === "unassigned" || !qr.businessId) return { kind: "inactive", reason: "unassigned" };
   if (qr.status === "retired") return { kind: "inactive", reason: "retired" };
-  if (qr.status === "paused") return { kind: "inactive", reason: "paused" };
+  if (qr.status === "paused" || row.suspendedAt) return { kind: "inactive", reason: "paused" };
   if (qr.locationId) {
     if (!row.slug || row.locationActive === false) return { kind: "inactive", reason: "paused" };
     return { kind: "redirect", to: `/l/${row.slug}?qr=${qr.code}` };
