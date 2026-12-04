@@ -67,17 +67,29 @@ export function refineReview(req: DraftRequest): DraftResult {
   const language = req.language === "ml" ? "ml" : "en";
   const body = tidy(req.comment, language);
   const lower = req.comment.toLowerCase();
-  const missing = req.tags
-    .filter((label) => !lower.includes(label.toLowerCase()))
-    .map((label) => (language === "en" ? label.toLowerCase() : label));
+  // A label like "Cleanliness: Spotless" is a topic with the phrase the customer picked for their rating.
+  const described: string[] = [];
+  const plain: string[] = [];
+  for (const label of req.tags) {
+    const i = label.indexOf(": ");
+    if (i > 0) {
+      const topic = label.slice(0, i);
+      const phrase = label.slice(i + 2);
+      if (lower.includes(phrase.toLowerCase())) continue;
+      const shown = language === "en" ? phrase.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : phrase;
+      described.push(`${topic}: ${shown}.`);
+    } else if (!lower.includes(label.toLowerCase())) {
+      plain.push(language === "en" ? label.toLowerCase() : label);
+    }
+  }
 
   let topics = "";
-  if (missing.length) {
-    const list = joinList(missing, language);
-    if (language === "ml") topics = body ? `കൂടാതെ ശ്രദ്ധിച്ചത്: ${list}.` : `ശ്രദ്ധിച്ചത്: ${list}.`;
-    else topics = body ? `Also worth mentioning: ${list}.` : `Worth mentioning: ${list}.`;
+  if (plain.length) {
+    const list = joinList(plain, language);
+    if (language === "ml") topics = body || described.length ? `കൂടാതെ ശ്രദ്ധിച്ചത്: ${list}.` : `ശ്രദ്ധിച്ചത്: ${list}.`;
+    else topics = body || described.length ? `Also worth mentioning: ${list}.` : `Worth mentioning: ${list}.`;
   }
-  const draft = [body, topics].filter(Boolean).join(" ");
+  const draft = [body, ...described, topics].filter(Boolean).join(" ");
   return draft ? { draft, needsMoreDetail: false } : { draft: "", needsMoreDetail: true };
 }
 

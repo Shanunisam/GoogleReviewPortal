@@ -53,7 +53,7 @@ describe("createDraft", () => {
     const { gen, calls } = fakeGen({ draft: "  The food was good, but we waited about 40 minutes.  " });
     const r = await createDraft(token, slug, input, gen);
     expect(r).toEqual({ kind: "draft", draft: "The food was good, but we waited about 40 minutes." });
-    expect(calls[0]).toMatchObject({ rating: 3, tags: ["Food quality", "Waiting time"], businessName: "Cafe" });
+    expect(calls[0]).toMatchObject({ rating: 3, tags: ["Food quality: Average", "Waiting time: A bit of a wait"], businessName: "Cafe" });
     const [d] = await db.select().from(reviewDrafts);
     expect(d.model).toBe("fake");
     const [f] = await db.select().from(feedbackResponses);
@@ -64,7 +64,7 @@ describe("createDraft", () => {
     const { slug, token } = await setup("ml");
     const { gen, calls } = fakeGen({ draft: "നല്ല ഭക്ഷണം" });
     await createDraft(token, slug, { ...input, language: "ml" }, gen);
-    expect(calls[0].tags[0]).toBe("ഭക്ഷണത്തിന്റെ ഗുണനിലവാരം");
+    expect(calls[0].tags[0]).toBe("ഭക്ഷണത്തിന്റെ ഗുണനിലവാരം: ശരാശരി");
     expect(calls[0].language).toBe("ml");
   });
 

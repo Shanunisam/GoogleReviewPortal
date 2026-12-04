@@ -154,7 +154,7 @@ administrative actions.
 -   QR code generation for each business/location.
 -   Mobile customer feedback page with rating-first interaction.
 -   1-to-5-star experience rating.
--   Business-category neutral keyword/tag suggestions shown after rating.
+-   Business-category keyword suggestions shown after rating, worded to match the rating chosen (see 6.2).
 -   Written feedback input.
 -   Rating-based owner priority alerts for service recovery, without review gating.
 -   AI-assisted review drafting based only on customer-provided facts.
@@ -209,7 +209,7 @@ The customer starts by selecting an honest star rating for their experience. The
 1. Customer scans the QR code and opens the business-branded page.
 2. The page asks: **How would you rate your experience?**
 3. Customer selects 1 to 5 stars.
-4. The page displays configurable experience keywords/tags relevant to that business category.
+4. The page displays experience topics relevant to that business category. Under each topic, the phrase shown matches the star rating the customer chose (for example Cleanliness: 5 stars "Spotless", 4 "Neatly cleaned", 3 "Clean, but needs improvement", 2 "Needs cleaning", 1 "Very dirty"), in English and Malayalam.
 5. Customer may select one, several, or none of the tags and may add written comments.
 6. The AI assistant can create an editable draft from the rating, selected tags, and customer-written details.
 7. The customer can choose to continue to Google or submit private feedback. Both options remain available regardless of rating.
@@ -219,7 +219,7 @@ The customer starts by selecting an honest star rating for their experience. The
 - Salon: service quality, staff behaviour, cleanliness, waiting time, pricing, appointment experience.
 - Retail: product quality, staff assistance, product availability, pricing, checkout experience.
 
-The same complete set of neutral tags must be available for every star rating. Tags must describe experience attributes, not tell the customer what rating or opinion to give. Do not preselect tags. For example, use “food quality” rather than “tasty food”, so a customer can select the attribute and explain whether that aspect was good or poor.
+The same complete set of topics must be available for every star rating. Do not preselect any topic. The phrase under each topic is graded to the rating the customer already chose, so it must be an honest description of that level (never stronger or weaker than the rating, never a topic offered only to high or only to low ratings). The customer may pick any topics, none, or edit the text freely. Phrases must not tell the customer which rating to give; the rating is always chosen first and changing it only changes the wording shown. Phrases are fixed per business type and language in MVP; owner-editable phrases are a later option.
 
 **Rating handling**
 - All five rating values use the same core set of tag categories and the same public-review/private-feedback choices.
@@ -436,8 +436,9 @@ yourself.
     processes before production launch.
 13. Rating-based service-recovery alerts are allowed, provided they do
     not hide, delay, or remove the Google review option.
-14. Keyword/tag suggestions must be neutral experience attributes and
-    must not be preselected or framed to solicit a positive review.
+14. Keyword suggestions are experience topics with phrases graded to the
+    selected rating. They must be honest to that rating, must not be
+    preselected, and must not be framed to solicit a positive review.
 15. AI-generated wording must preserve the selected rating's sentiment
     and the customer's stated positive and negative points.
 
@@ -927,8 +928,10 @@ The MVP is ready for pilot when:
 16. The flow works on tested iPhone Safari and Android Chrome devices,
     including clipboard-denied fallback.
 17. The customer selects a 1-to-5-star rating before seeing category tags.
-18. The tag set is neutral and is not selectively positive for 5-star
-    customers or selectively negative for lower-rated customers.
+18. Every rating sees the same topics. Wording is graded to the rating
+    chosen (positive at 5 stars, critical at 1 star) so it matches what
+    the customer said. A rating never hides topics, the Google option, or
+    private feedback.
 19. AI drafts vary naturally while using only customer-provided ratings,
     tags, and comments.
 20. A 1- or 2-star submission can trigger a **Needs attention** owner
