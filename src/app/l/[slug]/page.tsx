@@ -1,25 +1,38 @@
-import { eq } from "drizzle-orm";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { db } from "@/db/client";
-import { businesses, locations } from "@/db/schema";
+import { FeedbackFlow } from "@/components/feedback/feedback-flow";
+import { getPublicLocation } from "@/lib/public-location";
+import { tagsFor } from "@/lib/tags";
 
-export const metadata = { robots: { index: false } };
+export const dynamic = "force-dynamic";
 
-/** Placeholder: the full feedback flow is built in step 2. */
-export default async function LocationLandingPage({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const [row] = await db
-    .select({ location: locations, businessName: businesses.name })
-    .from(locations)
-    .innerJoin(businesses, eq(businesses.id, locations.businessId))
-    .where(eq(locations.slug, slug))
-    .limit(1);
-  if (!row || !row.location.isActive) notFound();
+  const loc = await getPublicLocation(slug);
+  return { title: loc ? `${loc.businessName} – feedback` : "Feedback", robots: { index: false } };
+}
+
+export default async function LocationLandingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ qr?: string; lang?: string }>;
+}) {
+  const { slug } = await params;
+  const { qr, lang } = await searchParams;
+  const loc = await getPublicLocation(slug);
+  if (!loc) notFound();
+  // Only public display data crosses to the browser; internal ids stay on the server.
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-4 py-12">
-      <p className="text-sm text-slate-500">{row.location.name}</p>
-      <h1 className="text-2xl font-bold">How was your visit to {row.businessName}?</h1>
-      <p className="text-slate-600">Feedback form coming soon.</p>
-    </main>
+    <FeedbackFlow
+      slug={loc.slug}
+      businessName={loc.businessName}
+      locationName={loc.locationName}
+      googleReviewUrl={loc.googleReviewUrl}
+      tags={tagsFor(loc.category)}
+      qr={qr ?? null}
+      initialLang={lang === "ml" ? "ml" : "en"}
+    />
   );
 }

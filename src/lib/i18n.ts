@@ -1,0 +1,136 @@
+/**
+ * Customer-facing copy (PRD §8). Malayalam should be reviewed by a native speaker before launch.
+ */
+const en = {
+  heading: "How was your experience?",
+  subheading: "Your honest feedback helps this business understand what is working and what can be improved.",
+  rateLabel: "Choose a star rating",
+  starN: "{n} star",
+  starsN: "{n} stars",
+  whatStoodOut: "What would you like to mention?",
+  pickAny: "Pick any that apply, or none.",
+  commentLabel: "Tell us more (optional)",
+  commentHintLow: "What went wrong? Your details help the business fix it.",
+  commentHintMid: "What worked and what could be better?",
+  commentHintHigh: "What did you appreciate?",
+  sharedWith: "Your rating and comments are shared with {business} to help them improve.",
+  chooseNext: "What would you like to do?",
+  writeGoogle: "Write a Google review",
+  sharePrivately: "Share feedback privately",
+  bothAvailable: "Both options are always available, whatever your rating.",
+  helpMeWrite: "Help me write it",
+  writeMyOwn: "I'll write my own",
+  toneLabel: "Length",
+  toneConcise: "Short",
+  toneNatural: "Natural",
+  toneDetailed: "Detailed",
+  drafting: "Writing a draft from your answers…",
+  draftReadyHeading: "Your review draft is ready",
+  draftReadyBody:
+    "Please read it and make any changes so it accurately reflects your experience. You can copy it and continue to Google to publish it yourself.",
+  aiNote: "Suggested from your own answers. You are in control of what you post.",
+  needsDetail: "Add a detail or two about your visit and we can help you write it. Or write it yourself below.",
+  aiUnavailable: "The writing helper isn't available right now. You can write your review yourself below.",
+  yourReview: "Your review",
+  copyAndContinue: "Copy review and continue to Google",
+  handoffHeading: "Your review is ready",
+  handoffBody:
+    "We copied it if your browser allowed it. Google will open next. If the text isn't already there, paste it into the review box and publish when you're ready.",
+  copy: "Copy review",
+  copied: "Copied",
+  copyFailed: "Couldn't copy automatically. Select the text and copy it.",
+  openGoogle: "Open Google",
+  googleSignInNote: "Google may ask you to sign in. That is controlled by Google.",
+  postedSelfReport: "I have posted my review",
+  thanksPosted: "Thank you for sharing your experience.",
+  privateHeading: "Share feedback privately",
+  privateBody: "This goes only to {business}. It is not posted on Google.",
+  privateComment: "Your feedback",
+  contactOptional: "Would you like the business to contact you? (optional)",
+  contactName: "Your name",
+  contactDetail: "Phone or email",
+  contactConsent: "I agree to {business} contacting me about this feedback.",
+  sendPrivately: "Send privately",
+  sending: "Sending…",
+  thanksHeading: "Thank you",
+  thanksPrivate: "Your feedback has been sent to {business}.",
+  alsoGoogle: "You can still write a Google review if you'd like.",
+  back: "Back",
+  errorGeneric: "Something went wrong. Please try again.",
+  sessionExpired: "This page has expired. Please scan the QR code again.",
+  language: "മലയാളം",
+} as const;
+
+export type StringKey = keyof typeof en;
+
+const ml: Record<StringKey, string> = {
+  heading: "നിങ്ങളുടെ അനുഭവം എങ്ങനെയായിരുന്നു?",
+  subheading:
+    "നിങ്ങളുടെ സത്യസന്ധമായ അഭിപ്രായം, എന്താണ് നന്നായി നടക്കുന്നതെന്നും എന്ത് മെച്ചപ്പെടുത്താമെന്നും മനസ്സിലാക്കാൻ ഈ സ്ഥാപനത്തെ സഹായിക്കും.",
+  rateLabel: "ഒരു സ്റ്റാർ റേറ്റിംഗ് തിരഞ്ഞെടുക്കുക",
+  starN: "{n} സ്റ്റാർ",
+  starsN: "{n} സ്റ്റാർ",
+  whatStoodOut: "എന്തിനെക്കുറിച്ചാണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?",
+  pickAny: "ബാധകമായവ തിരഞ്ഞെടുക്കാം, അല്ലെങ്കിൽ ഒന്നും വേണ്ട.",
+  commentLabel: "കൂടുതൽ പറയൂ (ഐച്ഛികം)",
+  commentHintLow: "എന്താണ് തെറ്റിയത്? നിങ്ങളുടെ വിവരങ്ങൾ അത് പരിഹരിക്കാൻ സ്ഥാപനത്തെ സഹായിക്കും.",
+  commentHintMid: "എന്താണ് നന്നായത്, എന്ത് മെച്ചപ്പെടുത്താം?",
+  commentHintHigh: "നിങ്ങൾക്ക് എന്താണ് ഇഷ്ടപ്പെട്ടത്?",
+  sharedWith: "നിങ്ങളുടെ റേറ്റിംഗും അഭിപ്രായങ്ങളും മെച്ചപ്പെടാൻ സഹായിക്കുന്നതിനായി {business}-മായി പങ്കിടും.",
+  chooseNext: "അടുത്തതായി എന്ത് ചെയ്യണം?",
+  writeGoogle: "Google റിവ്യൂ എഴുതുക",
+  sharePrivately: "സ്വകാര്യമായി അഭിപ്രായം അറിയിക്കുക",
+  bothAvailable: "നിങ്ങളുടെ റേറ്റിംഗ് എന്തായാലും രണ്ട് ഓപ്ഷനുകളും എപ്പോഴും ലഭ്യമാണ്.",
+  helpMeWrite: "എഴുതാൻ സഹായിക്കൂ",
+  writeMyOwn: "ഞാൻ തന്നെ എഴുതാം",
+  toneLabel: "നീളം",
+  toneConcise: "ചെറുത്",
+  toneNatural: "സാധാരണ",
+  toneDetailed: "വിശദമായി",
+  drafting: "നിങ്ങളുടെ ഉത്തരങ്ങളിൽ നിന്ന് ഒരു ഡ്രാഫ്റ്റ് തയ്യാറാക്കുന്നു…",
+  draftReadyHeading: "നിങ്ങളുടെ റിവ്യൂ ഡ്രാഫ്റ്റ് തയ്യാർ",
+  draftReadyBody:
+    "ദയവായി വായിച്ച്, നിങ്ങളുടെ അനുഭവം കൃത്യമായി പ്രതിഫലിപ്പിക്കുന്ന രീതിയിൽ മാറ്റങ്ങൾ വരുത്തുക. പകർത്തി Google-ൽ നിങ്ങൾ തന്നെ പ്രസിദ്ധീകരിക്കാം.",
+  aiNote: "നിങ്ങളുടെ ഉത്തരങ്ങളിൽ നിന്നുള്ള നിർദ്ദേശം മാത്രം. എന്ത് പോസ്റ്റ് ചെയ്യണമെന്ന് നിങ്ങൾ തീരുമാനിക്കുക.",
+  needsDetail:
+    "നിങ്ങളുടെ സന്ദർശനത്തെക്കുറിച്ച് ഒന്നോ രണ്ടോ വിവരങ്ങൾ ചേർത്താൽ എഴുതാൻ സഹായിക്കാം. അല്ലെങ്കിൽ താഴെ സ്വയം എഴുതുക.",
+  aiUnavailable: "എഴുത്ത് സഹായി ഇപ്പോൾ ലഭ്യമല്ല. താഴെ നിങ്ങൾക്ക് സ്വയം റിവ്യൂ എഴുതാം.",
+  yourReview: "നിങ്ങളുടെ റിവ്യൂ",
+  copyAndContinue: "റിവ്യൂ പകർത്തി Google-ലേക്ക് തുടരുക",
+  handoffHeading: "നിങ്ങളുടെ റിവ്യൂ തയ്യാർ",
+  handoffBody:
+    "ബ്രൗസർ അനുവദിച്ചെങ്കിൽ ഞങ്ങൾ അത് പകർത്തിയിട്ടുണ്ട്. അടുത്തതായി Google തുറക്കും. അവിടെ ടെക്സ്റ്റ് ഇല്ലെങ്കിൽ, റിവ്യൂ ബോക്സിൽ പേസ്റ്റ് ചെയ്ത് തയ്യാറാകുമ്പോൾ പ്രസിദ്ധീകരിക്കുക.",
+  copy: "റിവ്യൂ പകർത്തുക",
+  copied: "പകർത്തി",
+  copyFailed: "സ്വയം പകർത്താൻ കഴിഞ്ഞില്ല. ടെക്സ്റ്റ് തിരഞ്ഞെടുത്ത് പകർത്തുക.",
+  openGoogle: "Google തുറക്കുക",
+  googleSignInNote: "Google സൈൻ ഇൻ ചെയ്യാൻ ആവശ്യപ്പെട്ടേക്കാം. അത് Google നിയന്ത്രിക്കുന്നതാണ്.",
+  postedSelfReport: "ഞാൻ റിവ്യൂ പോസ്റ്റ് ചെയ്തു",
+  thanksPosted: "നിങ്ങളുടെ അനുഭവം പങ്കുവെച്ചതിന് നന്ദി.",
+  privateHeading: "സ്വകാര്യമായി അഭിപ്രായം അറിയിക്കുക",
+  privateBody: "ഇത് {business}-ന് മാത്രമേ ലഭിക്കൂ. Google-ൽ പോസ്റ്റ് ചെയ്യില്ല.",
+  privateComment: "നിങ്ങളുടെ അഭിപ്രായം",
+  contactOptional: "സ്ഥാപനം നിങ്ങളെ ബന്ധപ്പെടണോ? (ഐച്ഛികം)",
+  contactName: "നിങ്ങളുടെ പേര്",
+  contactDetail: "ഫോൺ അല്ലെങ്കിൽ ഇമെയിൽ",
+  contactConsent: "ഈ അഭിപ്രായത്തെക്കുറിച്ച് {business} എന്നെ ബന്ധപ്പെടുന്നതിന് ഞാൻ സമ്മതിക്കുന്നു.",
+  sendPrivately: "സ്വകാര്യമായി അയയ്ക്കുക",
+  sending: "അയയ്ക്കുന്നു…",
+  thanksHeading: "നന്ദി",
+  thanksPrivate: "നിങ്ങളുടെ അഭിപ്രായം {business}-ന് അയച്ചു.",
+  alsoGoogle: "വേണമെങ്കിൽ ഇപ്പോഴും Google റിവ്യൂ എഴുതാം.",
+  back: "തിരികെ",
+  errorGeneric: "എന്തോ തകരാറ് സംഭവിച്ചു. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  sessionExpired: "ഈ പേജിന്റെ സമയം കഴിഞ്ഞു. ദയവായി QR കോഡ് വീണ്ടും സ്കാൻ ചെയ്യുക.",
+  language: "English",
+};
+
+export const STRINGS: { en: Record<StringKey, string>; ml: Record<StringKey, string> } = { en, ml };
+
+export type Lang = "en" | "ml";
+
+export function t(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
+  let s = STRINGS[lang][key] ?? STRINGS.en[key];
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+  return s;
+}
