@@ -86,3 +86,66 @@ export function createAnthropicDraftGenerator(getClient: () => ParseClient = get
 export const anthropicDraftGenerator: DraftGenerator = createAnthropicDraftGenerator();
 
 export const __test = { userPrompt, SYSTEM };
+
+/**
+ * OpenAI-compatible chat API (Groq, Gemini, OpenRouter, ...) for testing with free keys.
+ * Used when DRAFT_API_KEY is set; Anthropic is used otherwise.
+ */
+export type CompatConfig = { baseUrl: string; apiKey: string; model: string };
+
+const JSON_INSTRUCTION = `
+
+Reply with only a JSON object, no other text: {"draft": string, "needs_more_detail": boolean}`;
+
+function extractJson(text: string): unknown {
+  const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  return JSON.parse(t);
+}
+
+export function createCompatDraftGenerator(cfg: CompatConfig, fetchImpl: typeof fetch = fetch): DraftGenerator {
+  return {
+    model: cfg.model,
+    async generate(req) {
+      const res = await fetchImpl(`${cfg.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.apiKey}` },
+        body: JSON.stringify({
+          model: cfg.model,
+          max_tokens: 800,
+          temperature: 0.7,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: SYSTEM + JSON_INSTRUCTION },
+            { role: "user", content: userPrompt(req) },
+          ],
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new DraftUnavailableError(`draft API returned ${res.status}`);
+      const body = (await res.json()) as { choices?: { finish_reason?: string; message?: { content?: string } }[] };
+      const choice = body.choices?.[0];
+      if (!choice || choice.finish_reason !== "stop" || !choice.message?.content) {
+        throw new DraftUnavailableError(`draft not produced: ${choice?.finish_reason}`);
+      }
+      let parsed;
+      try {
+        parsed = Output.parse(extractJson(choice.message.content));
+      } catch {
+        throw new DraftUnavailableError("draft API returned invalid JSON");
+      }
+      return { draft: parsed.draft, needsMoreDetail: parsed.needs_more_detail };
+    },
+  };
+}
+
+/**
+ * DRAFT_API_KEY + DRAFT_API_URL + DRAFT_MODEL (all three) select a free test provider;
+ * otherwise Anthropic. Models come and go on free tiers, so none is hardcoded.
+ */
+export function pickDraftGenerator(): DraftGenerator {
+  const apiKey = process.env.DRAFT_API_KEY;
+  const baseUrl = process.env.DRAFT_API_URL;
+  const model = process.env.DRAFT_MODEL;
+  if (apiKey && baseUrl && model) return createCompatDraftGenerator({ apiKey, baseUrl, model });
+  return anthropicDraftGenerator;
+}

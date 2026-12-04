@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { events, reviewDrafts } from "@/db/schema";
 import { tagsFor } from "@/lib/tags";
-import { anthropicDraftGenerator, type DraftGenerator } from "./draft-generator";
+import { pickDraftGenerator, type DraftGenerator } from "./draft-generator";
 import { invalid } from "./errors";
 import { logEvent, resolveSession, saveFeedbackFor } from "./feedback";
 
@@ -54,7 +54,7 @@ export async function createDraft(
   token: string,
   slug: string,
   rawInput: DraftInput,
-  gen: DraftGenerator = anthropicDraftGenerator,
+  gen: DraftGenerator = pickDraftGenerator(),
   opts: DraftOptions = {},
 ): Promise<DraftOutcome> {
   const parsed = draftInput.safeParse(rawInput);
