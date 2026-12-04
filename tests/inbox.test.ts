@@ -73,7 +73,7 @@ describe("inbox", () => {
     const items = (await listFeedback(owner, b.id, {})).items;
     const withConsent = await getFeedbackDetail(owner, b.id, items[2].id);
     expect(withConsent.contact).toEqual({ name: "Anu", detail: "98470" });
-    expect(withConsent.tagLabels).toEqual(["Cleanliness"]);
+    expect(withConsent.tagLabels).toEqual([expect.stringMatching(/^Cleanliness: .+/)]);
     const without = await getFeedbackDetail(owner, b.id, items[0].id);
     expect(without.contact).toBeNull();
     await addFeedbackNote(owner, b.id, items[0].id, "  Called the manager  ");

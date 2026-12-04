@@ -5,7 +5,7 @@ import { ruleDraftGenerator } from "./rule-refiner";
 
 export type DraftRequest = {
   rating: number;
-  /** Tag labels in the customer's language. */
+  /** Topics in the customer's language; each may carry the phrase they picked, as "Topic: phrase". */
   tags: string[];
   comment: string;
   language: "en" | "ml";
@@ -28,7 +28,7 @@ const SYSTEM = `You help a customer turn their own notes about a visit into a sh
 
 Rules:
 - Use only what the customer gave you: their star rating, the aspects they picked, and their comment. Do not add any fact, detail, name, dish, product, event or outcome they did not mention.
-- An aspect they picked is just a topic. Their comment and rating tell you whether it was good or bad; if neither does, mention it neutrally or leave it out. Never guess.
+- An aspect is a topic, written as "Topic: phrase" when the customer picked a phrase for it. Use that phrase's meaning as they chose it; do not make it stronger or weaker. A bare topic is neutral: their comment and rating tell you whether it was good or bad, and if neither does, mention it neutrally or leave it out. Never guess.
 - Keep the sentiment of the rating. Keep every complaint and every compliment. Do not soften criticism or exaggerate praise.
 - Write in first person, plainly, like a real customer. No marketing language, no hashtags, no emojis, no keyword stuffing, no exclamation-heavy hype.
 - Vary sentence structure; do not follow a fixed template.

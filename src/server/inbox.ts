@@ -11,6 +11,7 @@ import {
   user,
   type FeedbackStatus,
 } from "@/db/schema";
+import { phraseFor } from "@/lib/graded-phrases";
 import { tagsFor } from "@/lib/tags";
 import { requireMembership } from "./businesses";
 import { invalid, notFound } from "./errors";
@@ -159,7 +160,7 @@ export async function getFeedbackDetail(userId: string, businessId: string, id: 
   return {
     ...toItem(rest),
     comment: rest.comment,
-    tagLabels: rest.tags.map((k) => labels.find((t) => t.key === k)?.en ?? k),
+    tagLabels: rest.tags.map((k) => `${labels.find((t) => t.key === k)?.en ?? k}: ${phraseFor(k, rest.rating, "en")}`),
     contact: rest.contactConsent ? { name: customerName, detail: customerContact } : null,
     postedSelfReport,
     drafted: drafts > 0,

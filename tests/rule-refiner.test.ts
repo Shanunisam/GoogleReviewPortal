@@ -64,3 +64,17 @@ describe("rule-based review tidier (no AI)", () => {
     expect(await ruleDraftGenerator.generate({ ...base, comment: "ok food" })).toEqual({ draft: "Ok food.", needsMoreDetail: false });
   });
 });
+
+describe("rating-graded topics", () => {
+  it("writes the picked phrase for each topic the comment did not mention", () => {
+    const r = refineReview({ ...base, rating: 5, tags: ["Cleanliness: Spotless", "Pricing: Fair"], comment: "lovely place" });
+    expect(r.draft).toBe("Lovely place. Cleanliness: spotless. Pricing: fair.");
+  });
+  it("skips a phrase the customer already wrote", () => {
+    const r = refineReview({ ...base, rating: 5, tags: ["Cleanliness: Spotless"], comment: "Everything was spotless" });
+    expect(r.draft).toBe("Everything was spotless.");
+  });
+  it("works with no comment", () => {
+    expect(refineReview({ ...base, rating: 1, tags: ["Cleanliness: Very dirty"], comment: "" }).draft).toBe("Cleanliness: very dirty.");
+  });
+});

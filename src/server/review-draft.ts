@@ -3,6 +3,7 @@ import { and, count, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
 import { events, reviewDrafts } from "@/db/schema";
+import { phraseFor } from "@/lib/graded-phrases";
 import { tagsFor } from "@/lib/tags";
 import { pickDraftGenerator, type DraftGenerator } from "./draft-generator";
 import { getEntitlements } from "./billing";
@@ -95,7 +96,7 @@ export async function createDraft(
   const language = input.language;
   const labels = tagsFor(ctx.location.category)
     .filter((t) => input.tags.includes(t.key))
-    .map((t) => t[language]);
+    .map((t) => `${t[language]}: ${phraseFor(t.key, input.rating, language)}`);
 
   let result;
   try {

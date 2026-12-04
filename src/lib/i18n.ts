@@ -42,6 +42,7 @@ const en = {
   handoffHeading: "Your review is ready",
   handoffBody:
     "We copied it if your browser allowed it. Google will open next. If the text isn't already there, paste it into the review box and publish when you're ready.",
+  handoffRating: "Choose this rating on Google, then paste your review and publish.",
   copy: "Copy review",
   copied: "Copied",
   copyFailed: "Couldn't copy automatically. Select the text and copy it.",
@@ -112,6 +113,7 @@ const ml: Record<StringKey, string> = {
   handoffHeading: "നിങ്ങളുടെ റിവ്യൂ തയ്യാർ",
   handoffBody:
     "ബ്രൗസർ അനുവദിച്ചെങ്കിൽ ഞങ്ങൾ അത് പകർത്തിയിട്ടുണ്ട്. അടുത്തതായി Google തുറക്കും. അവിടെ ടെക്സ്റ്റ് ഇല്ലെങ്കിൽ, റിവ്യൂ ബോക്സിൽ പേസ്റ്റ് ചെയ്ത് തയ്യാറാകുമ്പോൾ പ്രസിദ്ധീകരിക്കുക.",
+  handoffRating: "Google-ൽ ഈ റേറ്റിംഗ് തിരഞ്ഞെടുക്കുക, തുടർന്ന് റിവ്യൂ പേസ്റ്റ് ചെയ്ത് പ്രസിദ്ധീകരിക്കുക.",
   copy: "റിവ്യൂ പകർത്തുക",
   copied: "പകർത്തി",
   copyFailed: "സ്വയം പകർത്താൻ കഴിഞ്ഞില്ല. ടെക്സ്റ്റ് തിരഞ്ഞെടുത്ത് പകർത്തുക.",

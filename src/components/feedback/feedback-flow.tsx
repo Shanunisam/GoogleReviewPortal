@@ -8,6 +8,7 @@ import {
   startSessionAction,
 } from "@/app/l/[slug]/actions";
 import { t as translate, type Lang, type StringKey } from "@/lib/i18n";
+import { phraseFor } from "@/lib/graded-phrases";
 import type { Tag } from "@/lib/tags";
 
 type Props = {
@@ -247,11 +248,12 @@ export function FeedbackFlow(props: Props) {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setPicked(on ? picked.filter((k) => k !== tag.key) : [...picked, tag.key])}
-                        className={`rounded-full border px-3 py-2 text-sm ${
+                        className={`rounded-2xl border px-3 py-2 text-left text-sm ${
                           on ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-white"
                         }`}
                       >
-                        {tag[lang]}
+                        <span className="block text-xs opacity-75">{tag[lang]}</span>
+                        <span className="block font-medium">{phraseFor(tag.key, rating, lang)}</span>
                       </button>
                     );
                   })}
@@ -349,6 +351,13 @@ export function FeedbackFlow(props: Props) {
         <section className="flex flex-col gap-4">
           <h1 className="text-xl font-bold">{t("handoffHeading")}</h1>
           <p className="text-slate-600">{t("handoffBody")}</p>
+          <p className="text-lg font-semibold" aria-label={t(rating === 1 ? "starN" : "starsN", { n: rating })}>
+            <span aria-hidden className="text-amber-500">
+              {"★".repeat(rating)}
+              <span className="text-slate-300">{"★".repeat(5 - rating)}</span>
+            </span>{" "}
+            <span className="text-sm font-normal text-slate-600">{t("handoffRating")}</span>
+          </p>
           {copyState === "failed" && (
             <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
               {t("copyFailed")}
