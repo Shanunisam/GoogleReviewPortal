@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { categoryLabel } from "@/lib/categories";
 import { requireUser } from "@/lib/session";
 import { getBusinessForUser, listLocations } from "@/server/businesses";
+import { listFeedback } from "@/server/inbox";
 import { AppError } from "@/server/errors";
 
 export default async function BusinessPage({ params }: { params: Promise<{ businessId: string }> }) {
@@ -12,7 +13,11 @@ export default async function BusinessPage({ params }: { params: Promise<{ busin
     if (e instanceof AppError && e.code === "NOT_FOUND") notFound();
     throw e;
   });
-  const locs = await listLocations(user.id, businessId);
+  const [locs, attention, recent] = await Promise.all([
+    listLocations(user.id, businessId),
+    listFeedback(user.id, businessId, { needsAttention: true, status: "new" }),
+    listFeedback(user.id, businessId, {}),
+  ]);
   const canEdit = business.role !== "staff";
 
   return (
@@ -20,6 +25,19 @@ export default async function BusinessPage({ params }: { params: Promise<{ busin
       <div>
         <h1 className="text-xl font-bold">{business.name}</h1>
         <p className="text-sm text-slate-500">{categoryLabel(business.category)}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Link
+          href={`/dashboard/${business.id}/inbox?attention=1&status=new`}
+          className={`card hover:border-teal-600 ${attention.total ? "border-red-300 bg-red-50" : ""}`}
+        >
+          <p className="text-3xl font-bold">{attention.total}</p>
+          <p className="text-sm text-slate-600">New items needing attention</p>
+        </Link>
+        <Link href={`/dashboard/${business.id}/inbox`} className="card hover:border-teal-600">
+          <p className="text-3xl font-bold">{recent.total}</p>
+          <p className="text-sm text-slate-600">Feedback received in total</p>
+        </Link>
       </div>
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
