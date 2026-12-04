@@ -28,6 +28,12 @@ const en = {
   draftReadyHeading: "Your review draft is ready",
   draftReadyBody:
     "Please read it and make any changes so it accurately reflects your experience. You can copy it and continue to Google to publish it yourself.",
+  tidyButton: "Tidy up my words",
+  tidying: "Tidying…",
+  tidyReadyHeading: "Your review, tidied up",
+  tidyReadyBody:
+    "We only fixed spacing, capital letters and common typos in what you wrote, and listed any topics you picked but didn't mention. Please read it and change anything before you copy it to Google.",
+  tidyNote: "Your own words and the topics you picked, tidied. You are in control of what you post.",
   aiNote: "Suggested from your own answers. You are in control of what you post.",
   needsDetail: "Add a detail or two about your visit and we can help you write it. Or write it yourself below.",
   aiUnavailable: "The writing helper isn't available right now. You can write your review yourself below.",
@@ -91,6 +97,12 @@ const ml: Record<StringKey, string> = {
   draftReadyHeading: "നിങ്ങളുടെ റിവ്യൂ ഡ്രാഫ്റ്റ് തയ്യാർ",
   draftReadyBody:
     "ദയവായി വായിച്ച്, നിങ്ങളുടെ അനുഭവം കൃത്യമായി പ്രതിഫലിപ്പിക്കുന്ന രീതിയിൽ മാറ്റങ്ങൾ വരുത്തുക. പകർത്തി Google-ൽ നിങ്ങൾ തന്നെ പ്രസിദ്ധീകരിക്കാം.",
+  tidyButton: "എന്റെ വാക്കുകൾ ഭംഗിയാക്കൂ",
+  tidying: "ഭംഗിയാക്കുന്നു…",
+  tidyReadyHeading: "നിങ്ങളുടെ റിവ്യൂ ഭംഗിയാക്കി",
+  tidyReadyBody:
+    "നിങ്ങൾ എഴുതിയതിലെ സ്പേസിംഗും ചിഹ്നങ്ങളും മാത്രമാണ് ശരിയാക്കിയത്, നിങ്ങൾ തിരഞ്ഞെടുത്ത വിഷയങ്ങൾ ചേർത്തു. Google-ലേക്ക് പകർത്തുന്നതിന് മുമ്പ് വായിച്ച് ആവശ്യമായ മാറ്റങ്ങൾ വരുത്തുക.",
+  tidyNote: "നിങ്ങളുടെ സ്വന്തം വാക്കുകളും തിരഞ്ഞെടുത്ത വിഷയങ്ങളും, ഭംഗിയാക്കിയത്. എന്ത് പോസ്റ്റ് ചെയ്യണമെന്ന് നിങ്ങൾ തീരുമാനിക്കുക.",
   aiNote: "നിങ്ങളുടെ ഉത്തരങ്ങളിൽ നിന്നുള്ള നിർദ്ദേശം മാത്രം. എന്ത് പോസ്റ്റ് ചെയ്യണമെന്ന് നിങ്ങൾ തീരുമാനിക്കുക.",
   needsDetail:
     "നിങ്ങളുടെ സന്ദർശനത്തെക്കുറിച്ച് ഒന്നോ രണ്ടോ വിവരങ്ങൾ ചേർത്താൽ എഴുതാൻ സഹായിക്കാം. അല്ലെങ്കിൽ താഴെ സ്വയം എഴുതുക.",
